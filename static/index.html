@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex,nofollow">
+<title>Étkezés- és tünetnapló</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<div class="wrap" id="app">
+  <header class="head" id="mainHead">
+    <div class="head-row">
+      <h1>Étkezés- és tünetnapló</h1>
+      <label class="who-field"><span>Gyerek beceneve</span><input type="text" id="childName" maxlength="40" autocomplete="off" placeholder="nem kötelező"></label>
+    </div>
+    <p class="sos"><b>Azonnali ellátás kell, nem napló:</b> légzési nehézség, arc-, ajak- vagy nyelvduzzanat, ismétlődő hányás, nagyon aluszékony vagy elájult a gyerek. Hívjátok a 112-t. A bejegyzés utána is ráér.</p>
+  </header>
+
+  <nav class="tabs" id="mainNav" aria-label="Nézetek">
+    <a href="#naplo" id="tabLog">Napló</a>
+    <a href="#osszesito" id="tabSum">Összesítő az orvosnak</a>
+  </nav>
+
+  <p class="status" id="status" role="status" hidden></p>
+
+  <section id="viewLog" aria-label="Napló">
+    <div class="wrap g12">
+      <div class="filters" id="filters">
+        <button type="button" class="pill" data-f="all">Minden</button>
+        <button type="button" class="pill" data-f="symday">Tünetes napok</button>
+        <button type="button" class="pill" data-f="meal">Étkezések</button>
+        <button type="button" class="pill" data-f="symptom">Tünetek</button>
+      </div>
+      <div id="log" class="wrap g12"></div>
+    </div>
+  </section>
+
+  <section id="viewRep" aria-label="Riport" hidden>
+    <div class="toolbar">
+      <a class="link" id="rBack" href="#osszesito">← Vissza az összesítőhöz</a>
+      <label class="field"><span>Időszak</span>
+        <select id="rPeriod"><option value="7">Utolsó 7 nap</option><option value="14" selected>Utolsó 14 nap</option><option value="30">Utolsó 30 nap</option><option value="0">Az egész napló</option></select>
+      </label>
+      <label class="field"><span>Tünet az evés után legfeljebb</span>
+        <select id="rWin"><option value="2">2 órával</option><option value="6" selected>6 órával</option><option value="24">24 órával</option></select>
+      </label>
+      <button type="button" class="btn" id="btnShare">Megosztás linkkel</button>
+      <button type="button" class="btn primary" id="btnPrint">Nyomtatás / mentés PDF-be</button>
+    </div>
+    <div class="sharebox" id="shareBox" hidden></div>
+    <article class="paper" id="repDoc"></article>
+  </section>
+
+  <section id="viewSum" aria-label="Összesítő" hidden>
+    <div class="wrap">
+      <div class="card">
+        <div class="controls">
+          <label class="field"><span>Időszak</span>
+            <select id="period"><option value="7">Utolsó 7 nap</option><option value="14" selected>Utolsó 14 nap</option><option value="30">Utolsó 30 nap</option><option value="0">Az egész napló</option></select>
+          </label>
+          <label class="field"><span>Tünet az evés után legfeljebb</span>
+            <select id="win"><option value="2">2 órával</option><option value="6" selected>6 órával</option><option value="24">24 órával</option></select>
+          </label>
+        </div>
+        <dl class="stats" id="stats"></dl>
+      </div>
+      <div class="card">
+        <h2>Melyik étel után jelentkezett tünet?</h2>
+        <div class="ftable" id="foodTable"></div>
+        <p class="hint">Ha egy tünetnél megjelöltétek, melyik étkezés után jött, csak az az étel számít. Ha nem, minden étel számít, amit a megadott időablakban ettek előtte.</p>
+      </div>
+      <div class="card">
+        <h2>Melyik allergén után jelentkezett tünet?</h2>
+        <div class="ftable" id="algTable"></div>
+        <p class="hint">Csak a „tartalmazza” jelölés számít, a nyomokban jelölt allergén nem. Az időablak és a megjelölt étkezés szabálya ugyanaz, mint az ételeknél.</p>
+      </div>
+      <div class="card">
+        <h2>Egyéb kiváltó tényezők (FODMAP, hisztamin, zsír)</h2>
+        <div class="ftable" id="trigTable"></div>
+        <p class="hint">Nem klasszikus allergének, de érzékeny emésztésnél gyakran okoznak puffadást, hányingert vagy fejfájást.</p>
+      </div>
+      <div class="card">
+        <h2>Gyakori tünetek</h2>
+        <div class="tagcount" id="tagCount"></div>
+      </div>
+      <div class="card">
+        <h2>Átadás az orvosnak</h2>
+        <div class="actions">
+          <a class="btn primary" href="#riport">Riport megnyitása</a>
+          <button type="button" class="btn" id="btnCopy">Összesítő másolása szövegként</button>
+        </div>
+        <textarea id="copyFallback" readonly hidden aria-label="Másolható összesítő"></textarea>
+        <p class="note-box">Ez gyakorisági kimutatás, nem diagnózis. Étel vagy ételcsoport elhagyásáról az allergológussal / gasztroenterológussal egyeztessetek előbb: a korai kihagyás elronthatja a vizsgálati eredményeket.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="bar" id="bar">
+  <div class="bar-in">
+    <button type="button" class="btn primary" id="addMeal">+ Étkezés</button>
+    <button type="button" class="btn sym" id="addSym">+ Tünet</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="backdrop" data-close></div>
+  <form id="f" class="panel" novalidate aria-labelledby="sheetTitle">
+    <header class="panel-head">
+      <h2 id="sheetTitle"></h2>
+      <button type="button" class="icon-btn" data-close aria-label="Bezárás">×</button>
+    </header>
+
+    <label class="field"><span>Időpont</span><input type="datetime-local" id="fAt" required></label>
+
+    <div id="mealFields" class="wrap g14">
+      <label class="field"><span>Étel</span><input type="text" id="fFood" list="foodList" autocomplete="off" placeholder="pl. tojásrántotta, párolt sárgarépa"></label>
+      <datalist id="foodList"></datalist>
+      <label class="field"><span>Márka, termék és összetevők</span><textarea id="fBrand" rows="2" placeholder="Gyártó, terméknév, összetevők a csomagolásról, „nyomokban tartalmazhat…”"></textarea></label>
+      <div class="two">
+        <label class="field"><span>Mennyiség</span><input type="text" id="fAmount" autocomplete="off" placeholder="pl. 3 evőkanál"></label>
+        <label class="field"><span>Elkészítés</span>
+          <select id="fPrep"><option value=""></option><option>nyers</option><option>főtt</option><option>párolt</option><option>sült</option><option>pürésített</option><option>bolti, kész</option><option>egyéb</option></select>
+        </label>
+      </div>
+      <fieldset><legend>Allergének az ételben (a csomagolás szerint)</legend><div class="chips" id="algBox"></div></fieldset>
+      <fieldset class="trig-group"><legend>Egyéb jellemzők (emésztési triggerek)</legend><div class="chips" id="trigBox"></div></fieldset>
+      <details class="traces"><summary>Nyomokban tartalmazhat</summary><div class="chips" id="trcBox"></div></details>
+      <p class="hint">Glutén: búza, rozs, árpa, zab. Diófélék: mandula, mogyoró, dió, kesudió, pekándió, pisztácia. Tej: a laktózt is beleértve.</p>
+      <label class="check"><input type="checkbox" id="fFirst"> Először kapta ezt az ételt</label>
+    </div>
+
+    <div id="symFields" class="wrap g14" hidden>
+      <fieldset><legend>Tünetek</legend><div id="tagBox"></div></fieldset>
+      <p class="alert" id="redFlag" hidden>Ha ez most is fennáll, hívjátok a 112-t vagy forduljatok azonnal orvoshoz. A naplózás utána is ráér.</p>
+      <label class="field"><span>Más tünet</span><input type="text" id="fOther" autocomplete="off" maxlength="120"></label>
+      <fieldset>
+        <legend>Mennyire volt erős</legend>
+        <div class="sev-radios">
+          <label><input type="radio" name="sev" value="1"><span>Enyhe</span></label>
+          <label><input type="radio" name="sev" value="2"><span>Közepes</span></label>
+          <label><input type="radio" name="sev" value="3"><span>Erős</span></label>
+        </div>
+      </fieldset>
+      <label class="field"><span>Melyik étkezés után?</span><select id="fRel"></select></label>
+      <p class="hint" id="delayInfo"></p>
+      <label class="field"><span>Meddig tartott</span>
+        <select id="fDur"><option value=""></option><option>még tart</option><option>15 percnél rövidebb</option><option>15–60 perc</option><option>1–3 óra</option><option>3 óránál hosszabb</option><option>egy napnál tovább</option></select>
+      </label>
+      <label class="field"><span>Mit tettetek?</span><input type="text" id="fAction" autocomplete="off" placeholder="pl. gyógyszer (amit az orvos javasolt), orvost hívtatok"></label>
+    </div>
+
+    <label class="field"><span>Megjegyzés</span><textarea id="fNotes" rows="2"></textarea></label>
+    <p class="error" id="formError" role="alert" hidden></p>
+    <div class="panel-actions">
+      <button type="button" class="btn" data-close>Mégsem</button>
+      <button type="submit" class="btn primary" id="saveBtn">Mentés</button>
+    </div>
+  </form>
+</div>
+
+<script src="/static/js/vendor/qrcode.js" defer></script>
+<script type="module" src="/static/js/main.js"></script>
+</body>
+</html>

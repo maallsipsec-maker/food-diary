@@ -1,0 +1,6 @@
+naplo-deploy.sh
+__pycache__/
+data/
+*.db
+*.db-wal
+*.db-shm

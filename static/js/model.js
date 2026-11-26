@@ -1,0 +1,95 @@
+// Adatmodell: konstansok, közös állapot, tünet–étkezés kapcsolat és az összesítő számítása.
+// Nincs benne DOM-kezelés; a napló, az összesítő és a riport is innen számol.
+import {fmtDelay} from './util.js';
+
+export const TAGS=[
+  {g:'Bőr',items:['Csalánkiütés','Kiütés, vörös foltok','Viszketés','Ekcéma fellángolása','Szájkörüli pír']},
+  {g:'Emésztés',items:['Hányinger','Hányás','Hasfájás','Hasmenés','Puffadás','Véres vagy nyálkás széklet']},
+  {g:'Légutak, szem',items:['Orrfolyás, tüsszögés','Köhögés','Szemviszketés, könnyezés']},
+  {g:'Egyéb',items:['Fejfájás','Nyugtalanság, sírás']},
+  {g:'Azonnali ellátást igényel',danger:true,items:['Légzési nehézség','Arc-, ajak- vagy nyelvduzzanat','Ismétlődő hányás','Elájulás, nagyon aluszékony']}
+];
+export const SEV={1:'Enyhe',2:'Közepes',3:'Erős'};
+// A server.py-ban ugyanez a két lista van: ha itt módosul, ott is kell.
+export const ALLERGENS=['Glutén','Rákfélék','Tojás','Hal','Földimogyoró','Szója','Tej','Diófélék','Zeller','Mustár','Szezámmag','Szulfit','Csillagfürt','Puhatestűek'];
+export const TRIGGERS=['Hagyma / fokhagyma','Magas hisztamin / hosszú főzés','Zsíros / olajban sült','Tejföl / laktóz','Cukros / édes','Fűszeres / csípős','Savas / paradicsomos','Koffein / kakaó'];
+
+// Megosztó link token (/r/<token>), ha az oldalt így nyitották meg; különben ''.
+export const SHARE=(location.pathname.match(/^\/r\/([A-Za-z0-9_-]{43})$/)||[])[1]||'';
+
+// Az egész alkalmazás közös állapota.
+export const S={
+  entries:[], loaded:false, me:'', canWrite:true, childName:'',
+  tab:'naplo', filter:'all',                     // nézet, napló szűrő
+  period:14, win:6,                              // összesítő: időszak (nap, 0 = mind), időablak (óra)
+  editing:null, mode:'meal', saving:false, relTouched:false, pendingDelete:null,   // űrlap, törlés
+};
+
+/* ---------- tünet ↔ étkezés ---------- */
+export const symTags=s=>[...(s.tags||[]),...(s.other?[s.other]:[])];
+export const mealById=id=>S.entries.find(e=>e.id===id&&e.type==='meal');
+
+// Percben: a megjelölt étkezés aktuális idejéből számol (utólagos javítás után is helyes);
+// ha az étkezést törölték, a mentéskor eltárolt értéket használja.
+export function symDelay(s){
+  const m=s.mealId?mealById(s.mealId):null;
+  if(m) return Math.round((new Date(s.at)-new Date(m.at))/6e4);
+  return typeof s.delayMin==='number'?s.delayMin:null;
+}
+export function delayText(s){
+  const dm=symDelay(s);
+  if(dm===null) return '';
+  if(dm<0) return 'az étkezés időpontja a tünet után van, ellenőrizd';
+  return 'kb. '+fmtDelay(dm)+' az evés után';
+}
+// "kb. 40 perc az evés után (Joghurt)" – a napló és a riport ezt írja ki
+export function relText(s){
+  const m=s.mealId?mealById(s.mealId):null, dtx=delayText(s);
+  return dtx?dtx+(m&&symDelay(s)>=0?' ('+m.food+')':''):'';
+}
+// A tünet előtti 4 órában evett étkezések (a megjelölt kivételével), időrendben.
+export function priorMeals(s,excludeId){
+  const st=new Date(s.at).getTime();
+  return S.entries.filter(e=>e.type==='meal'&&e.id!==excludeId)
+    .filter(m=>{ const diff=st-new Date(m.at).getTime(); return diff>0&&diff<=4*36e5; })
+    .sort((a,b)=>a.at.localeCompare(b.at));
+}
+
+/* ---------- összesítő számítás ---------- */
+// Egy étkezéshez tartozó tünet: ha a tünetnél van (létező) megjelölt étkezés, csak az;
+// ha nincs, minden tünet, ami az étkezés után S.win órán belül jött.
+export function summaryData(){
+  const cutoff=S.period?Date.now()-S.period*864e5:0;
+  const es=S.entries.filter(e=>new Date(e.at).getTime()>=cutoff);
+  const meals=es.filter(e=>e.type==='meal'), syms=es.filter(e=>e.type==='symptom');
+  const winMs=S.win*36e5;
+  const foods=new Map(), algs=new Map(), trigs=new Map();
+  const count=(map,name,hit)=>{ let x=map.get(name); if(!x){ x={name,n:0,hit:0}; map.set(name,x); } x.n++; if(hit) x.hit++; };
+  for(const m of meals){
+    const key=m.food.trim().toLowerCase();
+    let f=foods.get(key);
+    if(!f){ f={name:m.food.trim(),n:0,hit:0,tags:new Map()}; foods.set(key,f); }
+    f.n++;
+    const mt=new Date(m.at).getTime();
+    const linked=syms.filter(s=>{
+      if(s.mealId&&mealById(s.mealId)) return s.mealId===m.id;
+      const st=new Date(s.at).getTime();
+      return st>=mt&&st-mt<=winMs;
+    });
+    for(const a of (m.allergens||[])) count(algs,a,linked.length);
+    for(const tr of (m.triggers||[])) count(trigs,tr,linked.length);
+    if(linked.length){ f.hit++; for(const s of linked) for(const t of symTags(s)) f.tags.set(t,(f.tags.get(t)||0)+1); }
+  }
+  const byHit=(a,b)=>b.hit-a.hit||b.n-a.n||a.name.localeCompare(b.name,'hu');
+  const tagMap=new Map();
+  for(const s of syms) for(const t of symTags(s)) tagMap.set(t,(tagMap.get(t)||0)+1);
+  return {es,meals,syms,
+    foodList:[...foods.values()].sort(byHit),
+    algList:[...algs.values()].sort(byHit),
+    trigList:[...trigs.values()].sort(byHit),
+    tagList:[...tagMap.entries()].sort((a,b)=>b[1]-a[1]),
+    days:new Set(es.map(e=>e.at.slice(0,10))).size,
+    symDays:new Set(syms.map(e=>e.at.slice(0,10))).size};
+}
+// Egy étel leggyakoribb 3 tünete, vesszővel
+export const topTags=f=>[...f.tags.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]).join(', ');

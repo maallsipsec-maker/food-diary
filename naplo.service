@@ -1,0 +1,22 @@
+[Unit]
+Description=Étkezés- és tünetnapló
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=naplo
+Group=naplo
+EnvironmentFile=/etc/naplo.env
+Environment=DB_PATH=/var/lib/naplo/naplo.db
+ExecStart=/usr/bin/python3 -u /opt/naplo/server.py
+Restart=on-failure
+RestartSec=3
+StateDirectory=naplo
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/naplo
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+services:
+  naplo:
+    build: .
+    restart: unless-stopped
+    environment:
+      # felhasználó:jelszó párok vesszővel elválasztva (a jelszóban nem lehet vessző)
+      AUTH_USERS: "anna:CSERELD-LE-1,bela:CSERELD-LE-2"
+    volumes:
+      - naplo-data:/data
+    ports:
+      - "127.0.0.1:8080:8080"   # a reverse proxy erre mutasson
+
+volumes:
+  naplo-data:

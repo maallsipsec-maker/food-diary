@@ -1,0 +1,83 @@
+# Étkezés- és tünetnapló
+
+Python szerver (csak standard könyvtár) + statikus felület, SQLite adatbázissal. Nincs külső függőség, a böngésző sem tölt be semmit más hostról.
+
+## Felépítés
+
+```
+server.py                 HTTP szerver, API, belépés, megosztó linkek, SQLite
+static/index.html         az oldal HTML váza
+static/css/app.css        stílusok (világos/sötét téma, nyomtatás)
+static/js/main.js         belépési pont: nézetváltás, vezérlők, frissítés
+static/js/model.js        konstansok, állapot, tünet–étkezés kapcsolat, összesítő számítás
+static/js/data.js         API-hívások, betöltés
+static/js/log.js          Napló nézet
+static/js/summary.js      Összesítő nézet
+static/js/report.js       Riport (nyomtatható, megosztható)
+static/js/share.js        megosztó link + QR
+static/js/form.js         rögzítő/szerkesztő űrlap
+static/js/util.js         DOM- és dátumsegédek
+static/js/vendor/qrcode.js  QR-kód generátor (Kazuhiko Arase, MIT)
+tests/                    e2e tesztek: sh tests/run.sh
+tools/build-deploy.sh     bemásolható frissítő script előállítása
+```
+
+Az allergén- és tényezőlista két helyen van: `static/js/model.js` és `server.py`. Ha módosul, mindkettőben kell.
+
+## Indítás
+
+```
+docker compose up -d --build
+```
+
+Előtte a `docker-compose.yml`-ben írd át a jelszavakat. A konténer a `127.0.0.1:8080` címen figyel, a reverse proxy mutasson rá az aldomainről, például Caddy-vel:
+
+```
+naplo.pelda.hu {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+HTTPS nélkül ne tedd ki: a Basic belépés jelszava különben titkosítatlanul megy.
+
+## Proxmox LXC, Docker nélkül
+
+Debian/Ubuntu CT-ben (nesting nem kell), rootként, a kicsomagolt mappából:
+
+```
+sh install.sh
+nano /etc/naplo.env        # jelszavak átírása
+systemctl enable --now naplo
+```
+
+Frissítés új verzióra, a kicsomagolt mappából: `sh deploy.sh` (az adatbázist és a jelszavakat nem érinti).
+
+Ha a CT-re nem lehet fájlt feltölteni: `sh tools/build-deploy.sh` előállítja a `naplo-deploy.sh`-t, ami egyetlen bemásolható fájlban tartalmazza a programot (mentéssel, ellenőrzőösszeggel, hiba esetén visszaállítással). A CT-n: `nano /root/naplo-deploy.sh`, beillesztés, majd `sh /root/naplo-deploy.sh`.
+
+A szolgáltatás a `naplo` felhasználóval fut, az adat a `/var/lib/naplo/naplo.db` fájlban van. A reverse proxy a CT címének 8080-as portjára mutasson, a portot tűzfalazd le a proxyra. A Proxmox CT-mentés (`vzdump`) az adatbázist is viszi.
+
+## Belépés
+
+- `AUTH_USERS="anna:jelszo,bela:jelszo"`: HTTP Basic, a bejegyzések mellett a felhasználónév jelenik meg.
+- Ha a proxy végzi a belépést (Authelia, Authentik stb.): `TRUST_PROXY_USER_HEADER=Remote-User`, és a szerverhez csak a proxyn át lehessen hozzáférni.
+- Egyik sincs megadva: bárki beléphet, csak teszthez jó.
+
+## Adat
+
+Az SQLite fájl a `naplo-data` kötetben van (`/data/naplo.db`). Mentés futás közben:
+
+```
+docker compose exec naplo python -c "import sqlite3;s=sqlite3.connect('/data/naplo.db');d=sqlite3.connect('/data/mentes.db');s.backup(d)"
+```
+
+Az orvosnak szánt riport az „Összesítő az orvosnak” fülről nyitható (`#riport`): tünet-események, allergén- és ételtáblázat, teljes napló napokra bontva. A „Nyomtatás / mentés PDF-be” gombbal A4-re nyomtatható vagy PDF-be menthető (telefonon a böngésző megosztás menüjéből). Az összesítő szövegként is másolható.
+
+## Riport megosztása linkkel
+
+A riport oldalon a „Megosztás linkkel” gombbal kitalálhatatlan, csak olvasható linket lehet készíteni (`/r/<token>`, 1, 7 vagy 30 napig érvényes). A link belépés nélkül megnyitható, a riport időszaka és ablaka állítható, szerkeszteni nem lehet. A teljes link csak létrehozáskor látszik (az adatbázisban csak a lenyomata van), a lista alatt bármelyik visszavonható. A riport a napló teljes tartalmát mutatja (a bejegyzők nevét nem), ezért csak az orvosnak add át, és a vizit után vond vissza.
+
+Ha a reverse proxy végzi a belépést (Authelia stb.), a `/r/*` és az `/api/shared/*` útvonalat ki kell venni a védelem alól, különben az orvos is bejelentkezést kap. Az indexelést a szerver `X-Robots-Tag: noindex` fejléccel tiltja.
+
+## Tesztek
+
+`sh tests/run.sh` – minden teszt saját ideiglenes adatbázissal és porttal fut. Kell hozzá: `pip install playwright opencv-python` és `playwright install chromium`.
