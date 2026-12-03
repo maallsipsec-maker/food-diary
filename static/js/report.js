@@ -1,6 +1,6 @@
 // Riport nézet (#riport és a megosztó link): nyomtatható, orvosnak szánt dokumentum.
 import {$,h,fmtDay,fmtTime,fmtDate,fmtStamp,todayStr} from './util.js';
-import {S,SEV,BRISTOL,showTags,mealById,delayText,relText,priorMeals,summaryData,topTags} from './model.js';
+import {S,SEV,BRISTOL,showTags,phaseLabel,phaseStats,mealById,delayText,relText,priorMeals,summaryData,topTags} from './model.js';
 
 function rtable(heads,rows,num,cls){
   num=num||[];
@@ -71,6 +71,25 @@ function symptomEvents(d){
     ?rtable(['Időpont','Tünet','Erősség','Étel','Evés óta','Tartam','Teendő, megjegyzés'],ev,[],'ev')
     :h('p',null,'Ebben az időszakban nincs rögzített tünet.'));
 }
+// Szakaszok: mindegyik, a riport időszakától függetlenül (kevés van, és az összevetéshez kell az előzmény is)
+function phaseSection(){
+  if(!S.phases.length) return null;
+  const fk=k=>fmtDate(new Date(k+'T00:00'));
+  const rows=[], warns=[];
+  for(const ph of [...S.phases].reverse()){
+    const st=phaseStats(ph);
+    rows.push([phaseLabel(ph),fk(ph.start)+' – '+(ph.end?fk(ph.end):'folyamatban'),String(st.days),
+      st.during.symDays+' / '+st.days+(st.during.syms?' ('+st.during.syms+' tünet)':''),
+      st.before.symDays+' / '+st.days+(st.before.logged<st.days?' – csak '+st.before.logged+' napló-nap':''),
+      ph.notes||'—']);
+    if(ph.kind==='elim'&&st.exposures.length) warns.push(h('p',{class:'sm'},phaseLabel(ph)+': a szakasz alatt '+st.exposures.length
+      +' étkezésben szerepelt ('+st.exposures.map(m=>fmtDate(new Date(m.at))+' '+m.food).join(', ')+').'));
+  }
+  return sec('Eliminációs és visszavezetési szakaszok',
+    rtable(['Szakasz','Időszak','Nap','Tünetes nap a szakasz alatt','Tünetes nap előtte (ugyanannyi nap)','Megjegyzés'],rows,[2]),
+    ...warns,
+    h('p',{class:'sm'},'Tünetes nap: amelyiken legalább egy tünet vagy kóros széklet volt. Ha előtte kevesebb napot naplóztak, az összevetés kevésbé megbízható.'));
+}
 function stoolSection(d){
   if(!d.stools.length) return null;
   const dist=rtable(d.bristolDist.map((_,i)=>String(i+1)),[d.bristolDist.map(n=>n+'×')],[0,1,2,3,4,5,6],'bristol');
@@ -94,7 +113,9 @@ export function renderReport(){
   root.replaceChildren();
   if(!S.loaded){ root.append(h('p',null,'Betöltés…')); return; }
   const d=summaryData();
-  root.append(...header(d), symptomEvents(d));
+  root.append(...header(d));
+  const phases=phaseSection(); if(phases) root.append(phases);
+  root.append(symptomEvents(d));
   root.append(sec('Allergének és tünetek',d.algList.length
     ?rtable(['Allergén','Tartalmazta','Tünet követte'],d.algList.map(a=>[a.name,a.n+'×',a.hit+'×']),[1,2])
     :h('p',null,'Egyetlen étkezésnél sincs allergén megjelölve.'),

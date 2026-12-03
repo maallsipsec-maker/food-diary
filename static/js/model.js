@@ -1,6 +1,6 @@
 // Adatmodell: konstansok, közös állapot, tünet–étkezés kapcsolat és az összesítő számítása.
 // Nincs benne DOM-kezelés; a napló, az összesítő és a riport is innen számol.
-import {fmtDelay} from './util.js';
+import {fmtDelay,dateStr,todayStr} from './util.js';
 
 export const TAGS=[
   {g:'Bőr',items:['Csalánkiütés','Kiütés, vörös foltok','Viszketés','Ekcéma fellángolása','Szájkörüli pír']},
@@ -25,6 +25,7 @@ export const SHARE=(location.pathname.match(/^\/r\/([A-Za-z0-9_-]{43})$/)||[])[1
 export const S={
   all:[], entries:[], loaded:false, me:'', canWrite:true,   // all: minden bejegyzés; entries: a kiválasztott profilé
   profiles:[], profile:'', childName:'',                     // gyerekprofilok, kiválasztott profil id-je és neve
+  allPhases:[], phases:[],                                   // eliminációs/visszavezetési szakaszok (összes / a profilé)
   tab:'naplo', filter:'all',                     // nézet, napló szűrő
   period:14, win:6,                              // összesítő: időszak (nap, 0 = mind), időablak (óra)
   editing:null, mode:'meal', saving:false, relTouched:false, pendingDelete:null,   // űrlap, törlés
@@ -108,3 +109,31 @@ export function summaryData(){
 }
 // Egy étel leggyakoribb 3 tünete, vesszővel
 export const topTags=f=>[...f.tags.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]).join(', ');
+
+/* ---------- eliminációs / visszavezetési szakaszok ---------- */
+// szakasz: {id, kind:'elim'|'reintro', subject:'Tej', start:'2026-12-01', end:'' (= folyamatban), notes}
+export const phaseLabel=ph=>(ph.kind==='elim'?'Elimináció: ':'Visszavezetés: ')+ph.subject;
+export const phaseEnd=ph=>ph.end||todayStr();
+const addDays=(key,n)=>{ const d=new Date(key+'T00:00'); d.setDate(d.getDate()+n); return dateStr(d); };
+const dayDiff=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
+// hányadik napja (1-től) a szakasznak az adott nap
+export const phaseDay=(ph,key)=>dayDiff(ph.start,key)+1;
+export const phasesOn=key=>S.phases.filter(ph=>ph.start<=key&&key<=phaseEnd(ph));
+
+function windowStats(from,to){
+  const es=S.entries.filter(e=>{ const k=e.at.slice(0,10); return k>=from&&k<=to; });
+  const syms=es.filter(isSymptom);
+  return {logged:new Set(es.map(e=>e.at.slice(0,10))).size, symDays:new Set(syms.map(e=>e.at.slice(0,10))).size, syms:syms.length};
+}
+// Egy szakasz számai, összevetve az előtte lévő ugyanolyan hosszú időszakkal.
+// Eliminációnál a "kihágás": a szakasz alatt olyan étkezés, amely tartalmazza (vagy nyomokban) a kerülendőt.
+export function phaseStats(ph){
+  const end=phaseEnd(ph), days=dayDiff(ph.start,end)+1;
+  const during=windowStats(ph.start,end), before=windowStats(addDays(ph.start,-days),addDays(ph.start,-1));
+  const subj=ph.subject.trim().toLowerCase();
+  const hits=m=>(m.allergens||[]).some(a=>a.toLowerCase()===subj)||(m.traces||[]).some(a=>a.toLowerCase()===subj)
+    ||m.food.toLowerCase().includes(subj);
+  const exposures=S.entries.filter(e=>e.type==='meal'&&e.at.slice(0,10)>=ph.start&&e.at.slice(0,10)<=end&&hits(e))
+    .sort((a,b)=>a.at.localeCompare(b.at));
+  return {days,during,before,exposures,ongoing:!ph.end||ph.end>=todayStr()};
+}

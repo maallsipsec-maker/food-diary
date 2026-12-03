@@ -1,6 +1,6 @@
 // Napló nézet: bejegyzések napokra bontva, szűrés, szerkesztés/törlés gombok.
-import {$,$$,h,fmtTime,dayLabel,toast} from './util.js';
-import {S,SEV,BRISTOL,bristolAbnormal,showTags,isSymptom,relText} from './model.js';
+import {$,$$,h,fmtTime,dayLabel,todayStr,toast} from './util.js';
+import {S,SEV,BRISTOL,bristolAbnormal,showTags,isSymptom,relText,phaseLabel,phasesOn,phaseDay} from './model.js';
 import {api,load} from './data.js';
 import {openSheet} from './form.js';
 
@@ -64,7 +64,17 @@ function emptyState(){
     S.canWrite?h('p',null,'Az alsó sávban az Étkezés gombbal kezdhetitek.'):h('p',null,'Csak olvasási jogod van ehhez a naplóhoz.'));
 }
 
+const phaseChip=(ph,key)=>h('span',{class:'phase-chip '+ph.kind},phaseLabel(ph)+' · '+phaseDay(ph,key)+'. nap');
+
+// A ma futó szakaszok a napló tetején
+function renderPhaseNow(){
+  const box=$('#phaseNow'), today=todayStr(), act=S.loaded?phasesOn(today):[];
+  box.replaceChildren(...act.map(ph=>phaseChip(ph,today)));
+  box.hidden=!act.length;
+}
+
 export function renderLog(){
+  renderPhaseNow();
   const root=$('#log'); root.replaceChildren();
   $$('#filters .pill').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===S.filter)));
   if(!S.loaded){ root.append(h('p',{class:'hint'},'Napló betöltése…')); return; }
@@ -81,7 +91,7 @@ export function renderLog(){
   for(const [key,es] of days){
     const nm=es.filter(e=>e.type==='meal').length, ns=es.filter(e=>e.type==='symptom').length, nst=es.filter(e=>e.type==='stool').length;
     const card=h('section',{class:'day'},
-      h('div',{class:'day-head'},h('h3',null,dayLabel(key)),
+      h('div',{class:'day-head'},h('h3',null,dayLabel(key),' ',phasesOn(key).map(ph=>phaseChip(ph,key))),
         h('span',{class:'day-count'},nm+' étkezés',ns?[' · ',h('span',{class:'s'},ns+' tünet')]:null,nst?' · '+nst+' széklet':null)));
     [...es].reverse().forEach(e=>card.append(entryEl(e)));   // napon belül időrendben
     root.append(card);

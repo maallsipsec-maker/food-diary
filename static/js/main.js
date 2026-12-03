@@ -5,6 +5,7 @@
 //   summary.js Összesítő nézet            report.js  Riport (nyomtatható, megosztható)
 //   share.js   megosztó link + QR         form.js    rögzítő/szerkesztő űrlap
 //   profile.js gyerekprofilok (választó, új, átnevezés, törlés)
+//   phases.js  eliminációs/visszavezetési szakaszok   backup.js  teljes mentés export/import
 import {$,h} from './util.js';
 import {S,SHARE} from './model.js';
 import {load,onData} from './data.js';
@@ -14,6 +15,8 @@ import {renderReport,printReport} from './report.js';
 import {toggleShare} from './share.js';
 import {initForm} from './form.js';
 import {renderProfiles,initProfiles} from './profile.js';
+import {renderPhases,initPhases} from './phases.js';
+import {initBackup} from './backup.js';
 
 function route(){
   const hs=location.hash;
@@ -32,10 +35,10 @@ function route(){
   window.scrollTo(0,0);
 }
 
-function renderAll(){ renderProfiles(); renderLog(); renderSummary(); if(S.tab==='riport') renderReport(); }
+function renderAll(){ renderProfiles(); renderLog(); renderSummary(); renderPhases(); if(S.tab==='riport') renderReport(); }
 
 function wire(){
-  initLog(); initForm(); initProfiles(renderAll);
+  initLog(); initForm(); initProfiles(renderAll); initPhases(); initBackup();
   // Az összesítő és a riport időszak/időablak választója együtt mozog
   for(const [ids,key] of [[['#period','#rPeriod'],'period'],[['#win','#rWin'],'win']])
     for(const id of ids) $(id).addEventListener('change',e=>{

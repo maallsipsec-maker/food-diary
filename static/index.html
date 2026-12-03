@@ -38,6 +38,7 @@
   <p class="status" id="status" role="status" hidden></p>
 
   <section id="viewLog" aria-label="Napló">
+    <div class="phase-now" id="phaseNow" hidden></div>
     <div class="wrap g12">
       <div class="filters" id="filters">
         <button type="button" class="pill" data-f="all">Minden</button>
@@ -99,6 +100,28 @@
         <div class="tagcount" id="tagCount"></div>
       </div>
       <div class="card">
+        <h2>Eliminációs és visszavezetési szakaszok</h2>
+        <ul class="phases" id="phaseList"></ul>
+        <button type="button" class="btn" id="phaseAdd">+ Új szakasz</button>
+        <form class="phase-form" id="phaseForm" hidden>
+          <div class="controls">
+            <label class="field"><span>Típus</span>
+              <select id="phKind"><option value="elim">Elimináció (elhagyás)</option><option value="reintro">Visszavezetés</option></select>
+            </label>
+            <label class="field"><span>Mit</span><input type="text" id="phSubject" list="phSubjects" maxlength="60" autocomplete="off" placeholder="pl. Tej"></label>
+            <datalist id="phSubjects"></datalist>
+          </div>
+          <div class="controls">
+            <label class="field"><span>Kezdete</span><input type="date" id="phStart"></label>
+            <label class="field"><span>Vége (üresen: folyamatban)</span><input type="date" id="phEnd"></label>
+          </div>
+          <label class="field"><span>Megjegyzés</span><textarea id="phNotes" rows="2" maxlength="500" placeholder="pl. dr. X javaslatára, 2 hét"></textarea></label>
+          <p class="alert" id="phError" hidden></p>
+          <div class="actions"><button type="submit" class="btn primary">Mentés</button><button type="button" class="btn" id="phCancel">Mégsem</button></div>
+        </form>
+        <p class="hint">Allergénnév (pl. „Tej”) esetén a szakasz alatt jelzi, ha mégis került olyan étel, ami tartalmazza vagy nyomokban tartalmazza. Az összevetés az előtte lévő, ugyanolyan hosszú időszakkal történik.</p>
+      </div>
+      <div class="card">
         <h2>Átadás az orvosnak</h2>
         <div class="actions">
           <a class="btn primary" href="#riport">Riport megnyitása</a>
@@ -106,6 +129,15 @@
         </div>
         <textarea id="copyFallback" readonly hidden aria-label="Másolható összesítő"></textarea>
         <p class="note-box">Ez gyakorisági kimutatás, nem diagnózis. Étel vagy ételcsoport elhagyásáról az allergológussal / gasztroenterológussal egyeztessetek előbb: a korai kihagyás elronthatja a vizsgálati eredményeket.</p>
+      </div>
+      <div class="card">
+        <h2>Adatok mentése</h2>
+        <div class="actions">
+          <a class="btn" href="/api/export" download>Teljes mentés letöltése (JSON)</a>
+          <label class="btn">Visszatöltés fájlból<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+        </div>
+        <div id="importResult" hidden></div>
+        <p class="hint">A mentés minden gyerek összes bejegyzését és szakaszát tartalmazza. Visszatöltéskor csak a hiányzó adat kerül be: ami már megvan, kimarad, semmi nem íródik felül és nem törlődik.</p>
       </div>
     </div>
   </section>

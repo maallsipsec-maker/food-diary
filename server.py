@@ -30,6 +30,7 @@ HOST = os.environ.get("HOST", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "8080"))
 TRUST_HEADER = os.environ.get("TRUST_PROXY_USER_HEADER", "").strip()
 MAX_BODY = 64 * 1024
+MAX_IMPORT = 20 * 1024 * 1024   # teljes adat importja
 
 USERS = {}
 for pair in filter(None, (p.strip() for p in os.environ.get("AUTH_USERS", "").split(","))):
@@ -42,6 +43,7 @@ ALLERGENS = ("Glutén", "Rákfélék", "Tojás", "Hal", "Földimogyoró", "Szój
 TRIGGERS = ("Hagyma / fokhagyma", "Magas hisztamin / hosszú főzés", "Zsíros / olajban sült",
             "Tejföl / laktóz", "Cukros / édes", "Fűszeres / csípős", "Savas / paradicsomos", "Koffein / kakaó")
 AT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$")
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 ID_RE = re.compile(r"^[0-9a-f]{16}$")
 TOKEN_RE = r"[A-Za-z0-9_-]{43}"
 
@@ -85,6 +87,8 @@ def init_db():
             if "profile" not in cols:
                 c.execute("ALTER TABLE %s ADD COLUMN profile TEXT" % table)
         c.execute("CREATE INDEX IF NOT EXISTS entries_profile ON entries(profile)")
+        c.execute("CREATE TABLE IF NOT EXISTS phases(id TEXT PRIMARY KEY, profile TEXT NOT NULL, created INTEGER NOT NULL, "
+                  "by TEXT, data TEXT NOT NULL)")
         migrate_stool(c)
         migrate_profiles(c)
 
@@ -186,6 +190,34 @@ def clean(d):
     return out
 
 
+def clean_phase(d):
+    """Eliminációs / visszavezetési szakasz: {kind, subject, start, end, notes}; ValueError, ha hibás."""
+    if not isinstance(d, dict) or d.get("kind") not in ("elim", "reintro"):
+        raise ValueError("kind")
+    subject = s(d.get("subject"), 60)
+    if not subject:
+        raise ValueError("subject")
+    start, end = d.get("start"), d.get("end") or ""
+    for v in (start, end):
+        if v and (not isinstance(v, str) or not DATE_RE.match(v)):
+            raise ValueError("date")
+    if not start:
+        raise ValueError("start")
+    time.strptime(start, "%Y-%m-%d")
+    if end:
+        time.strptime(end, "%Y-%m-%d")
+        if end < start:
+            raise ValueError("end")
+    return {"kind": d["kind"], "subject": subject, "start": start, "end": end, "notes": s(d.get("notes"), 500)}
+
+
+def load_phases(c, profile=None):
+    q = "SELECT id, profile, data FROM phases" + (" WHERE profile=?" if profile else "")
+    rows = c.execute(q, (profile,) if profile else ()).fetchall()
+    out = [{**json.loads(r["data"]), "id": r["id"], "profile": r["profile"]} for r in rows]
+    return sorted(out, key=lambda x: x["start"], reverse=True)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "naplo"
 
@@ -225,7 +257,7 @@ class Handler(BaseHTTPRequestHandler):
             return v[:60] if v else None
         return "névtelen"
 
-    def body(self):
+    def body(self, limit=MAX_BODY):
         if "application/json" not in self.headers.get("Content-Type", "").lower():
             self.json(415, {"error": "json kell"})
             return None
@@ -234,7 +266,7 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             self.json(411, {"error": "Content-Length kell"})
             return None
-        if n < 0 or n > MAX_BODY:
+        if n < 0 or n > limit:
             self.json(413, {"error": "túl nagy"})
             return None
         try:
@@ -275,6 +307,17 @@ class Handler(BaseHTTPRequestHandler):
             return self.update(m.group(1))
         if m and self.command == "DELETE":
             return self.delete(m.group(1))
+        if path == "/api/phases" and self.command == "POST":
+            return self.create_phase(me)
+        m = re.fullmatch(r"/api/phases/([0-9a-f]{16})", path)
+        if m and self.command == "PUT":
+            return self.update_phase(m.group(1))
+        if m and self.command == "DELETE":
+            return self.delete_phase(m.group(1))
+        if path == "/api/export" and self.command == "GET":
+            return self.export()
+        if path == "/api/import" and self.command == "POST":
+            return self.import_all(me)
         if path == "/api/profiles" and self.command == "POST":
             return self.create_profile()
         m = re.fullmatch(r"/api/profiles/([0-9a-f]{16})", path)
@@ -295,9 +338,10 @@ class Handler(BaseHTTPRequestHandler):
         with db() as c:
             rows = c.execute("SELECT id, by, created, profile, data FROM entries ORDER BY at DESC, created DESC").fetchall()
             profiles = c.execute("SELECT id, name FROM profiles ORDER BY created, id").fetchall()
+            phases = load_phases(c)
         entries = [{**json.loads(r["data"]), "id": r["id"], "by": r["by"], "createdAt": r["created"], "profile": r["profile"]}
                    for r in rows]
-        self.json(200, {"me": me, "profiles": [dict(p) for p in profiles], "entries": entries})
+        self.json(200, {"me": me, "profiles": [dict(p) for p in profiles], "entries": entries, "phases": phases})
 
     def profile_of(self, c, raw):
         """A kérésben megadott profil, ha létezik; különben None."""
@@ -340,6 +384,110 @@ class Handler(BaseHTTPRequestHandler):
             n = c.execute("DELETE FROM entries WHERE id=?", (eid,)).rowcount
         self.send(204 if n else 404, b"" if n else b'{"error":"nincs ilyen"}')
 
+    # ---- eliminációs / visszavezetési szakaszok ----
+    def create_phase(self, me):
+        raw = self.body()
+        if raw is None:
+            return
+        try:
+            d = clean_phase(raw)
+        except ValueError as e:
+            return self.json(400, {"error": str(e)})
+        pid = secrets.token_hex(8)
+        with db() as c:
+            prof = self.profile_of(c, raw)
+            if not prof:
+                return self.json(400, {"error": "profile"})
+            c.execute("INSERT INTO phases(id, profile, created, by, data) VALUES(?,?,?,?,?)",
+                      (pid, prof, int(time.time() * 1000), me, json.dumps(d, ensure_ascii=False)))
+        self.json(201, {"id": pid})
+
+    def update_phase(self, pid):
+        raw = self.body()
+        if raw is None:
+            return
+        try:
+            d = clean_phase(raw)
+        except ValueError as e:
+            return self.json(400, {"error": str(e)})
+        with db() as c:
+            n = c.execute("UPDATE phases SET data=? WHERE id=?", (json.dumps(d, ensure_ascii=False), pid)).rowcount
+        self.json(200 if n else 404, {"id": pid} if n else {"error": "nincs ilyen"})
+
+    def delete_phase(self, pid):
+        with db() as c:
+            n = c.execute("DELETE FROM phases WHERE id=?", (pid,)).rowcount
+        self.send(204 if n else 404, b"" if n else b'{"error":"nincs ilyen"}')
+
+    # ---- teljes export / import ----
+    def export(self):
+        with db() as c:
+            profiles = [dict(r) for r in c.execute("SELECT id, name, created FROM profiles ORDER BY created, id")]
+            entries = [{"id": r["id"], "at": r["at"], "by": r["by"], "created": r["created"], "profile": r["profile"],
+                        "data": json.loads(r["data"])}
+                       for r in c.execute("SELECT id, at, by, created, profile, data FROM entries ORDER BY at")]
+            phases = [{"id": r["id"], "profile": r["profile"], "created": r["created"], "by": r["by"],
+                       "data": json.loads(r["data"])}
+                      for r in c.execute("SELECT id, profile, created, by, data FROM phases ORDER BY created")]
+        body = json.dumps({"app": "etkezesi-naplo", "version": 1, "exported": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                           "profiles": profiles, "entries": entries, "phases": phases},
+                          ensure_ascii=False, indent=1).encode("utf-8")
+        name = "naplo-mentes-%s.json" % time.strftime("%Y-%m-%d")
+        self.send(200, body, extra={"Content-Disposition": 'attachment; filename="%s"' % name})
+
+    def import_all(self, me):
+        """Csak hozzáfűz: a már meglévő azonosítójú profil, bejegyzés, szakasz kimarad, semmi nem íródik felül."""
+        raw = self.body(MAX_IMPORT)
+        if raw is None:
+            return
+        if not isinstance(raw, dict) or raw.get("app") != "etkezesi-naplo" or raw.get("version") != 1:
+            return self.json(400, {"error": "nem a napló exportfájlja"})
+        res = {k: {"uj": 0, "megvolt": 0, "hibas": 0} for k in ("profiles", "entries", "phases")}
+        now = int(time.time() * 1000)
+
+        def num(v):
+            return v if isinstance(v, int) and not isinstance(v, bool) and 0 <= v < 10**14 else now
+
+        with db() as c:
+            for p in raw.get("profiles") or []:
+                pid = p.get("id") if isinstance(p, dict) else None
+                name = s(p.get("name"), 40) if isinstance(p, dict) else ""
+                if not (isinstance(pid, str) and ID_RE.match(pid) and name):
+                    res["profiles"]["hibas"] += 1
+                    continue
+                n = c.execute("INSERT OR IGNORE INTO profiles(id, name, created) VALUES(?,?,?)",
+                              (pid, name, num(p.get("created")))).rowcount
+                res["profiles"]["uj" if n else "megvolt"] += 1
+            known = {r["id"] for r in c.execute("SELECT id FROM profiles")}
+            fallback = first_profile(c)
+            for e in raw.get("entries") or []:
+                try:
+                    eid = e["id"]
+                    assert isinstance(eid, str) and ID_RE.match(eid)
+                    d = clean(e["data"])
+                except (KeyError, TypeError, AssertionError, ValueError):
+                    res["entries"]["hibas"] += 1
+                    continue
+                prof = e.get("profile") if e.get("profile") in known else fallback
+                by = s(e.get("by"), 60) or me
+                n = c.execute("INSERT OR IGNORE INTO entries(id, at, by, created, profile, data) VALUES(?,?,?,?,?,?)",
+                              (eid, d["at"], by, num(e.get("created")), prof, json.dumps(d, ensure_ascii=False))).rowcount
+                res["entries"]["uj" if n else "megvolt"] += 1
+            for ph in raw.get("phases") or []:
+                try:
+                    pid = ph["id"]
+                    assert isinstance(pid, str) and ID_RE.match(pid)
+                    d = clean_phase(ph["data"])
+                except (KeyError, TypeError, AssertionError, ValueError):
+                    res["phases"]["hibas"] += 1
+                    continue
+                prof = ph.get("profile") if ph.get("profile") in known else fallback
+                n = c.execute("INSERT OR IGNORE INTO phases(id, profile, created, by, data) VALUES(?,?,?,?,?)",
+                              (pid, prof, num(ph.get("created")), s(ph.get("by"), 60) or me,
+                               json.dumps(d, ensure_ascii=False))).rowcount
+                res["phases"]["uj" if n else "megvolt"] += 1
+        self.json(200, res)
+
     # ---- profilok (gyerekek) ----
     def profile_name(self):
         raw = self.body()
@@ -373,7 +521,8 @@ class Handler(BaseHTTPRequestHandler):
         with db() as c:
             if not c.execute("SELECT 1 FROM profiles WHERE id=?", (pid,)).fetchone():
                 return self.json(404, {"error": "nincs ilyen"})
-            if c.execute("SELECT 1 FROM entries WHERE profile=? LIMIT 1", (pid,)).fetchone():
+            if c.execute("SELECT 1 FROM entries WHERE profile=? UNION SELECT 1 FROM phases WHERE profile=? LIMIT 1",
+                         (pid, pid)).fetchone():
                 return self.json(409, {"error": "a profilban vannak bejegyzések"})
             if c.execute("SELECT COUNT(*) FROM profiles").fetchone()[0] <= 1:
                 return self.json(409, {"error": "az utolsó profil nem törölhető"})
@@ -394,8 +543,9 @@ class Handler(BaseHTTPRequestHandler):
             # csak a linkhez tartozó gyerek bejegyzései
             rows = c.execute("SELECT id, data FROM entries WHERE profile=? ORDER BY at DESC, created DESC",
                              (sh["profile"],)).fetchall()
+            phases = load_phases(c, sh["profile"])
         entries = [{**json.loads(r["data"]), "id": r["id"]} for r in rows]
-        self.send(200, json.dumps({"child": sh["name"], "entries": entries, "exp": sh["exp"]},
+        self.send(200, json.dumps({"child": sh["name"], "entries": entries, "phases": phases, "exp": sh["exp"]},
                                   ensure_ascii=False).encode("utf-8"), extra={"X-Robots-Tag": "noindex, nofollow"})
 
     def list_shares(self):

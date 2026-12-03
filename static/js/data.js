@@ -18,13 +18,14 @@ const savedProfile=()=>{ try{ return localStorage.getItem(PROFILE_KEY)||''; }cat
 
 // A kiválasztott profil bejegyzéseit teszi S.entries-be; minden nézet ebből dolgozik.
 export function applyProfile(id){
-  if(SHARE){ S.entries=S.all; return; }               // megosztó link: a szerver már csak egy gyereket küld
+  if(SHARE){ S.entries=S.all; S.phases=S.allPhases; return; }   // megosztó link: a szerver már csak egy gyereket küld
   const ids=S.profiles.map(p=>p.id);
   S.profile=ids.includes(id)?id:ids.includes(S.profile)?S.profile:ids.includes(savedProfile())?savedProfile():(ids[0]||'');
   try{ localStorage.setItem(PROFILE_KEY,S.profile); }catch(_){}
   const p=S.profiles.find(x=>x.id===S.profile);
   S.childName=p?p.name:'';
   S.entries=S.all.filter(e=>e.profile===S.profile);
+  S.phases=S.allPhases.filter(ph=>ph.profile===S.profile);
   S.pendingDelete=null;
 }
 
@@ -36,6 +37,7 @@ export async function load(){
     S.me=d.me||'';
     if(sig!==lastSig||!S.loaded){        // csak változáskor rajzol újra (15 mp-es lekérdezés)
       lastSig=sig;
+      S.allPhases=d.phases||[];
       S.all=d.entries.filter(e=>typeof e.at==='string'&&(e.type==='meal'||e.type==='symptom'||e.type==='stool'));
       if(SHARE) S.childName=d.child||''; else S.profiles=d.profiles||[];
       applyProfile();
