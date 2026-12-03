@@ -1,6 +1,6 @@
 // Riport nézet (#riport és a megosztó link): nyomtatható, orvosnak szánt dokumentum.
 import {$,h,fmtDay,fmtTime,fmtDate,fmtStamp,todayStr} from './util.js';
-import {S,SEV,symTags,mealById,delayText,relText,priorMeals,summaryData,topTags} from './model.js';
+import {S,SEV,BRISTOL,showTags,mealById,delayText,relText,priorMeals,summaryData,topTags} from './model.js';
 
 function rtable(heads,rows,num,cls){
   num=num||[];
@@ -33,7 +33,7 @@ function logDesc(e){
   }
   const rel=relText(e);
   return [
-    h('div',null,h('b',null,'Tünet ('+(SEV[e.severity]||'').toLowerCase()+'): '),symTags(e).join(', ')),
+    h('div',null,h('b',null,(SEV[e.severity]?'Tünet ('+SEV[e.severity].toLowerCase()+'): ':'Széklet: ')),showTags(e).join(', ')),
     rel?h('div',{class:'sm'},rel):null,
     e.duration?h('div',{class:'sm'},'Tartam: '+e.duration):null,
     e.action?h('div',{class:'sm'},'Teendő: '+e.action):null,
@@ -62,12 +62,21 @@ function symptomEvents(d){
     const priors=priorMeals(s,m?m.id:null);
     const rel=delayText(s).replace(' az evés után','')||'—';
     const mealCell=m?mealDesc(m,priors):(priors.length?[h('div',{class:'sm'},'Megelőző 4 órában: '+priorText(priors))]:'—');
-    return [fmtStamp(new Date(s.at)),symTags(s).join(', '),SEV[s.severity]||'—',mealCell,rel,s.duration||'—',
+    return [fmtStamp(new Date(s.at)),showTags(s).join(', '),SEV[s.severity]||'—',mealCell,rel,s.duration||'—',
       [s.action,s.notes].filter(Boolean).join(' · ')||'—'];
   });
   return sec('Tünet-események',ev.length
     ?rtable(['Időpont','Tünet','Erősség','Étel','Evés óta','Tartam','Teendő, megjegyzés'],ev,[],'ev')
     :h('p',null,'Ebben az időszakban nincs rögzített tünet.'));
+}
+function stoolSection(d){
+  if(!d.stools.length) return null;
+  const dist=rtable(d.bristolDist.map((_,i)=>String(i+1)),[d.bristolDist.map(n=>n+'×')],[0,1,2,3,4,5,6],'bristol');
+  const rows=[...d.stools].reverse().map(s=>[fmtStamp(new Date(s.at)),BRISTOL[s.bristol].replace('Bristol ',''),
+    [(s.tags||[]).join(', '),s.other,s.notes].filter(Boolean).join(' · ')||'—']);
+  return sec('Széklet (Bristol-skála)',
+    h('p',{class:'sm'},'Eloszlás az időszakban (1–2 székrekedés, 3–4 normál, 5–7 hasmenés felé). Csak a kóros állag számít tünetnek a fenti táblákban.'),
+    dist, rtable(['Időpont','Állag','Egyéb tünet, megjegyzés'],rows));
 }
 function fullLog(d){
   const byDay=new Map();
@@ -98,6 +107,7 @@ export function renderReport(){
       return [[f.name,top?h('div',{class:'sm'},top):null],f.n+'×',f.hit+'×'];
     }),[1,2])
     :h('p',null,'Ebben az időszakban nincs étkezés a naplóban.')));
+  const stool=stoolSection(d); if(stool) root.append(stool);
   root.append(fullLog(d));
   root.append(h('p',{class:'rep-note'},'Gyakorisági összesítés a szülők naplója alapján, nem diagnózis. '
     +'Ha egy tünetnél meg van jelölve, melyik étkezés után jött, csak az az étkezés számít hozzá tartozónak; '

@@ -72,7 +72,7 @@ export function openSheet(mode,entry){
   if(mode==='symptom'){
     if(entry){
       setChecked('#tagBox input',entry.tags);
-      $('#fOther').value=entry.other||'';
+      $('#fOther').value=entry.other||''; $('#fBristol').value=entry.bristol?String(entry.bristol):'';
       $('#fDur').value=entry.duration||''; $('#fAction').value=entry.action||'';
       const r=$('input[name=sev][value="'+entry.severity+'"]'); if(r) r.checked=true;
     }
@@ -99,12 +99,12 @@ function readForm(at){
       notes:$('#fNotes').value.trim()}};
   }
   const tags=checked('#tagBox'), other=$('#fOther').value.trim();
-  const sev=$('input[name=sev]:checked');
-  if(!tags.length&&!other) return {error:'Jelölj meg legalább egy tünetet.'};
-  if(!sev) return {error:'Válaszd ki, mennyire volt erős.'};
+  const sev=$('input[name=sev]:checked'), bristol=Number($('#fBristol').value)||null;
+  if(!tags.length&&!other&&!bristol) return {error:'Jelölj meg legalább egy tünetet vagy a széklet állagát.'};
+  if((tags.length||other)&&!sev) return {error:'Válaszd ki, mennyire volt erős.'};   // csak széklethez nem kell
   const mealId=$('#fRel').value||null, m=mealId?mealById(mealId):null;
   const dm=m?Math.round((new Date(at)-new Date(m.at))/6e4):null;   // tartalék, ha az étkezést később törlik
-  return {data:{type:'symptom',at,tags,other,severity:Number(sev.value),mealId,delayMin:dm,
+  return {data:{type:'symptom',at,tags,other,bristol,severity:sev?Number(sev.value):null,mealId,delayMin:dm,
     duration:$('#fDur').value,action:$('#fAction').value.trim(),notes:$('#fNotes').value.trim()}};
 }
 

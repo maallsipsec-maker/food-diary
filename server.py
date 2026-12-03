@@ -110,16 +110,20 @@ def clean(d):
         tags = [s(x, 60) for x in raw if isinstance(x, str)][:20] if isinstance(raw, list) else []
         tags = [x for x in tags if x]
         other = s(d.get("other"), 120)
-        if not tags and not other:
+        bristol = d.get("bristol")
+        ok_bristol = bristol in (1, 2, 3, 4, 5, 6, 7) and not isinstance(bristol, bool)
+        if not tags and not other and not ok_bristol:
             raise ValueError("tags")
         sev = d.get("severity")
-        if sev not in (1, 2, 3) or isinstance(sev, bool):
+        ok_sev = sev in (1, 2, 3) and not isinstance(sev, bool)
+        if (tags or other) and not ok_sev:      # csak székletnél (Bristol) nem kötelező
             raise ValueError("severity")
         meal_id = d.get("mealId")
         delay = d.get("delayMin")
         ok_delay = isinstance(delay, (int, float)) and not isinstance(delay, bool) and -10**6 < delay < 10**6
         out.update({
-            "tags": tags, "other": other, "severity": sev,
+            "tags": tags, "other": other, "severity": sev if ok_sev else None,
+            "bristol": bristol if ok_bristol else None,
             "mealId": meal_id if isinstance(meal_id, str) and ID_RE.match(meal_id) else None,
             "delayMin": int(delay) if ok_delay else None,
             "duration": s(d.get("duration"), 40), "action": s(d.get("action"), 300),

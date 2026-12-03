@@ -10,6 +10,10 @@ export const TAGS=[
   {g:'Azonnali ellátást igényel',danger:true,items:['Légzési nehézség','Arc-, ajak- vagy nyelvduzzanat','Ismétlődő hányás','Elájulás, nagyon aluszékony']}
 ];
 export const SEV={1:'Enyhe',2:'Közepes',3:'Erős'};
+// Bristol-skála. Csak a kóros állag (1–2 székrekedés, 5–7 hasmenés felé) számít tünetnek; a 3–4 normál, csak naplózódik.
+export const BRISTOL={1:'Bristol 1 (kemény bogyók)',2:'Bristol 2 (rögös)',3:'Bristol 3 (repedezett)',4:'Bristol 4 (normál)',
+  5:'Bristol 5 (puha darabok)',6:'Bristol 6 (pépes)',7:'Bristol 7 (folyékony)'};
+export const bristolAbnormal=b=>!!b&&(b<=2||b>=5);
 // A server.py-ban ugyanez a két lista van: ha itt módosul, ott is kell.
 export const ALLERGENS=['Glutén','Rákfélék','Tojás','Hal','Földimogyoró','Szója','Tej','Diófélék','Zeller','Mustár','Szezámmag','Szulfit','Csillagfürt','Puhatestűek'];
 export const TRIGGERS=['Hagyma / fokhagyma','Magas hisztamin / hosszú főzés','Zsíros / olajban sült','Tejföl / laktóz','Cukros / édes','Fűszeres / csípős','Savas / paradicsomos','Koffein / kakaó'];
@@ -26,7 +30,12 @@ export const S={
 };
 
 /* ---------- tünet ↔ étkezés ---------- */
-export const symTags=s=>[...(s.tags||[]),...(s.other?[s.other]:[])];
+// Statisztikához: a tünetek + kóros székletállag
+export const symTags=s=>[...(s.tags||[]),...(s.other?[s.other]:[]),...(bristolAbnormal(s.bristol)?[BRISTOL[s.bristol]]:[])];
+// Megjelenítéshez: mint fent, de a normál székletállag is látszik
+export const showTags=s=>[...symTags(s),...(s.bristol&&!bristolAbnormal(s.bristol)?[BRISTOL[s.bristol]]:[])];
+// Tünetnek számít-e (a csak normál székletet rögzítő bejegyzés nem)
+export const isSymptom=e=>e.type==='symptom'&&symTags(e).length>0;
 export const mealById=id=>S.entries.find(e=>e.id===id&&e.type==='meal');
 
 // Percben: a megjelölt étkezés aktuális idejéből számol (utólagos javítás után is helyes);
@@ -61,7 +70,8 @@ export function priorMeals(s,excludeId){
 export function summaryData(){
   const cutoff=S.period?Date.now()-S.period*864e5:0;
   const es=S.entries.filter(e=>new Date(e.at).getTime()>=cutoff);
-  const meals=es.filter(e=>e.type==='meal'), syms=es.filter(e=>e.type==='symptom');
+  const meals=es.filter(e=>e.type==='meal'), syms=es.filter(isSymptom);
+  const stools=es.filter(e=>e.type==='symptom'&&e.bristol);
   const winMs=S.win*36e5;
   const foods=new Map(), algs=new Map(), trigs=new Map();
   const count=(map,name,hit)=>{ let x=map.get(name); if(!x){ x={name,n:0,hit:0}; map.set(name,x); } x.n++; if(hit) x.hit++; };
@@ -83,7 +93,8 @@ export function summaryData(){
   const byHit=(a,b)=>b.hit-a.hit||b.n-a.n||a.name.localeCompare(b.name,'hu');
   const tagMap=new Map();
   for(const s of syms) for(const t of symTags(s)) tagMap.set(t,(tagMap.get(t)||0)+1);
-  return {es,meals,syms,
+  const bristolDist=[1,2,3,4,5,6,7].map(b=>stools.filter(s=>s.bristol===b).length);
+  return {es,meals,syms,stools,bristolDist,
     foodList:[...foods.values()].sort(byHit),
     algList:[...algs.values()].sort(byHit),
     trigList:[...trigs.values()].sort(byHit),

@@ -1,6 +1,6 @@
 // Összesítő nézet: statisztika, étel-/allergén-/tényezőtábla, gyakori tünetek, szöveges másolat.
 import {$,h,dateStr,fmtTime,toast} from './util.js';
-import {S,SEV,symTags,mealById,symDelay,delayText,summaryData,topTags} from './model.js';
+import {S,SEV,showTags,mealById,symDelay,delayText,summaryData,topTags} from './model.js';
 
 // Három oszlopos lista (név, előfordulás, tünet követte) a meglévő .frow stílussal
 function countTable(el,emptyText,heads,rows){
@@ -36,10 +36,11 @@ function buildText(){
   d.foodList.forEach(f=>L.push('- '+f.name+': '+f.n+'× / '+f.hit+'×'));
   if(d.algList.length){ L.push('','Allergének (tartalmazta / tünet követte):'); d.algList.forEach(a=>L.push('- '+a.name+': '+a.n+'× / '+a.hit+'×')); }
   if(d.trigList.length){ L.push('','Egyéb tényezők (előfordult / tünet követte):'); d.trigList.forEach(x=>L.push('- '+x.name+': '+x.n+'× / '+x.hit+'×')); }
+  if(d.stools.length) L.push('','Széklet (Bristol 1–7, db): '+d.bristolDist.join(' / '));
   L.push('','Tünet-események:');
   for(const s of [...d.syms].reverse()){
     const dt=new Date(s.at), m=s.mealId?mealById(s.mealId):null;
-    L.push('- '+dateStr(dt)+' '+fmtTime(dt)+' · '+symTags(s).join(', ')+' · '+(SEV[s.severity]||'').toLowerCase()
+    L.push('- '+dateStr(dt)+' '+fmtTime(dt)+' · '+showTags(s).join(', ')+(SEV[s.severity]?' · '+SEV[s.severity].toLowerCase():'')
       +(delayText(s)?' · '+delayText(s)+(m&&symDelay(s)>=0?' ('+m.food+')':''):'')
       +(s.duration?' · tartott: '+s.duration:''));
   }

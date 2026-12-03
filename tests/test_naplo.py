@@ -1,4 +1,4 @@
-import json, os, tempfile, shutil, subprocess, sys, time, urllib.request
+import datetime as dt, json, os, tempfile, shutil, subprocess, sys, time, urllib.request
 from playwright.sync_api import sync_playwright
 
 T = tempfile.mkdtemp(prefix="naplo-test-")
@@ -22,14 +22,16 @@ try:
         return json.load(urllib.request.urlopen(r))
 
     # szerver: érvénytelen allergén kiszűrése
-    meal = post("/api/entries", {"type": "meal", "at": "2026-11-15T08:30", "food": "Joghurt",
+    D1 = (dt.date.today() - dt.timedelta(days=1)).isoformat()   # relatív dátum: maradjon a 14 napos időszakban
+    D2 = (dt.date.today() - dt.timedelta(days=2)).isoformat()
+    meal = post("/api/entries", {"type": "meal", "at": D1 + "T08:30", "food": "Joghurt",
                                  "allergens": ["Tej", "Nincsilyen", "Tej"], "traces": ["Földimogyoró"]})
     st = json.load(urllib.request.urlopen(B + "/api/state"))
     e = st["entries"][0]
     assert e["allergens"] == ["Tej"] and e["traces"] == ["Földimogyoró"], e
-    post("/api/entries", {"type": "symptom", "at": "2026-11-15T09:05", "tags": ["Fejfájás"], "severity": 2,
+    post("/api/entries", {"type": "symptom", "at": D1 + "T09:05", "tags": ["Fejfájás"], "severity": 2,
                           "mealId": meal["id"], "delayMin": 35})
-    post("/api/entries", {"type": "meal", "at": "2026-11-14T12:00", "food": "Rizs"})  # allergén nélkül, régi formátum
+    post("/api/entries", {"type": "meal", "at": D2 + "T12:00", "food": "Rizs"})  # allergén nélkül, régi formátum
     print("API ok")
 
     errors = []

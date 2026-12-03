@@ -1,6 +1,6 @@
 // Napló nézet: bejegyzések napokra bontva, szűrés, szerkesztés/törlés gombok.
 import {$,$$,h,fmtTime,dayLabel,toast} from './util.js';
-import {S,SEV,symTags,relText} from './model.js';
+import {S,SEV,showTags,isSymptom,relText} from './model.js';
 import {api,load} from './data.js';
 import {openSheet} from './form.js';
 
@@ -20,7 +20,7 @@ function symptomBody(e){
   const meta=[relText(e),e.duration?'tartott: '+e.duration:''].filter(Boolean);
   return h('div',{class:'body'},
     h('span',{class:'sev'},SEV[e.severity]||''),
-    h('div',{class:'tags'},symTags(e).map(x=>h('span',{class:'tag'},x))),
+    h('div',{class:'tags'},showTags(e).map(x=>h('span',{class:'tag'+(/^Bristol/.test(x)?' bristol':'')},x))),
     meta.length?h('div',{class:'meta'},meta.join(' · ')):null,
     e.action?h('div',{class:'meta'},'Teendő: '+e.action):null,
     e.notes?h('div',{class:'note'},e.notes):null);
@@ -69,13 +69,14 @@ export function renderLog(){
   const byDay=new Map();
   for(const e of list){ const k=e.at.slice(0,10); if(!byDay.has(k)) byDay.set(k,[]); byDay.get(k).push(e); }
   let days=[...byDay.entries()];
-  if(S.filter==='symday') days=days.filter(([,es])=>es.some(e=>e.type==='symptom'));
+  if(S.filter==='symday') days=days.filter(([,es])=>es.some(isSymptom));
   if(!days.length){ root.append(h('p',{class:'hint'},'Ebben a szűrésben nincs bejegyzés.')); return; }
   for(const [key,es] of days){
-    const nm=es.filter(e=>e.type==='meal').length, ns=es.filter(e=>e.type==='symptom').length;
+    const nm=es.filter(e=>e.type==='meal').length, ns=es.filter(isSymptom).length;
+    const nn=es.filter(e=>e.type==='symptom'&&!isSymptom(e)).length;   // csak normál széklet
     const card=h('section',{class:'day'},
       h('div',{class:'day-head'},h('h3',null,dayLabel(key)),
-        h('span',{class:'day-count'},nm+' étkezés',ns?[' · ',h('span',{class:'s'},ns+' tünet')]:null)));
+        h('span',{class:'day-count'},nm+' étkezés',ns?[' · ',h('span',{class:'s'},ns+' tünet')]:null,nn?' · '+nn+' normál széklet':null)));
     [...es].reverse().forEach(e=>card.append(entryEl(e)));   // napon belül időrendben
     root.append(card);
   }

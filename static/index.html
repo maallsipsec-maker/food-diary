@@ -138,6 +138,19 @@
       <fieldset><legend>Tünetek</legend><div id="tagBox"></div></fieldset>
       <p class="alert" id="redFlag" hidden>Ha ez most is fennáll, hívjátok a 112-t vagy forduljatok azonnal orvoshoz. A naplózás utána is ráér.</p>
       <label class="field"><span>Más tünet</span><input type="text" id="fOther" autocomplete="off" maxlength="120"></label>
+      <label class="field"><span>Széklet állaga (Bristol-skála, ha volt)</span>
+        <select id="fBristol">
+          <option value="">nem volt / nem releváns</option>
+          <option value="1">1 – Kemény, különálló bogyók (székrekedés)</option>
+          <option value="2">2 – Hurka alakú, de darabos / rögös</option>
+          <option value="3">3 – Hurka alakú, repedezett felszínű (normál)</option>
+          <option value="4">4 – Sima, puha, kolbász alakú (ideális)</option>
+          <option value="5">5 – Puha, jól elkülönülő darabok (hasmenés felé)</option>
+          <option value="6">6 – Pépes, szaggatott szélű darabok (hasmenés)</option>
+          <option value="7">7 – Teljesen folyékony (hasmenés)</option>
+        </select>
+        <small class="hint">Csak a széklet is rögzíthető, ilyenkor az erősség nem kell. A 3–4 normál, nem számít tünetnek.</small>
+      </label>
       <fieldset>
         <legend>Mennyire volt erős</legend>
         <div class="sev-radios">
