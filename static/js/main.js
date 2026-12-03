@@ -4,14 +4,16 @@
 //   data.js    API, betöltés              log.js     Napló nézet
 //   summary.js Összesítő nézet            report.js  Riport (nyomtatható, megosztható)
 //   share.js   megosztó link + QR         form.js    rögzítő/szerkesztő űrlap
-import {$,h,toast} from './util.js';
+//   profile.js gyerekprofilok (választó, új, átnevezés, törlés)
+import {$,h} from './util.js';
 import {S,SHARE} from './model.js';
-import {api,load,onData} from './data.js';
+import {load,onData} from './data.js';
 import {renderLog,initLog} from './log.js';
 import {renderSummary,copySummary} from './summary.js';
 import {renderReport,printReport} from './report.js';
 import {toggleShare} from './share.js';
 import {initForm} from './form.js';
+import {renderProfiles,initProfiles} from './profile.js';
 
 function route(){
   const hs=location.hash;
@@ -30,10 +32,10 @@ function route(){
   window.scrollTo(0,0);
 }
 
-function renderAll(){ renderLog(); renderSummary(); if(S.tab==='riport') renderReport(); }
+function renderAll(){ renderProfiles(); renderLog(); renderSummary(); if(S.tab==='riport') renderReport(); }
 
 function wire(){
-  initLog(); initForm();
+  initLog(); initForm(); initProfiles(renderAll);
   // Az összesítő és a riport időszak/időablak választója együtt mozog
   for(const [ids,key] of [[['#period','#rPeriod'],'period'],[['#win','#rWin'],'win']])
     for(const id of ids) $(id).addEventListener('change',e=>{
@@ -45,9 +47,6 @@ function wire(){
   if(SHARE){ $('#btnShare').hidden=true; $('#rBack').hidden=true; }
   else $('#btnShare').addEventListener('click',toggleShare);
   $('#btnCopy').addEventListener('click',copySummary);
-  $('#childName').addEventListener('change',async e=>{
-    try{ await api('PUT','/api/child',{name:e.target.value.trim()}); }catch(_){ toast('A név mentése nem sikerült.'); }
-  });
   window.addEventListener('hashchange',route);
 }
 

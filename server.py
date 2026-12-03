@@ -79,7 +79,34 @@ def init_db():
         c.execute("CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT NOT NULL)")
         c.execute("CREATE TABLE IF NOT EXISTS shares("
                   "id TEXT PRIMARY KEY, th TEXT NOT NULL UNIQUE, exp INTEGER NOT NULL, created INTEGER NOT NULL, by TEXT)")
+        c.execute("CREATE TABLE IF NOT EXISTS profiles(id TEXT PRIMARY KEY, name TEXT NOT NULL, created INTEGER NOT NULL)")
+        for table in ("entries", "shares"):
+            cols = [r["name"] for r in c.execute("PRAGMA table_info(%s)" % table)]
+            if "profile" not in cols:
+                c.execute("ALTER TABLE %s ADD COLUMN profile TEXT" % table)
+        c.execute("CREATE INDEX IF NOT EXISTS entries_profile ON entries(profile)")
         migrate_stool(c)
+        migrate_profiles(c)
+
+
+def first_profile(c):
+    r = c.execute("SELECT id FROM profiles ORDER BY created, id LIMIT 1").fetchone()
+    return r["id"] if r else None
+
+
+def migrate_profiles(c):
+    """Több gyerek: ha még nincs profil, a régi becenévvel (meta.child) létrejön az első,
+    és minden profil nélküli bejegyzés és megosztó link hozzá kerül."""
+    pid = first_profile(c)
+    if not pid:
+        old = c.execute("SELECT v FROM meta WHERE k='child'").fetchone()
+        name = (old["v"].strip() if old else "") or "Gyerek 1"
+        pid = secrets.token_hex(8)
+        c.execute("INSERT INTO profiles(id, name, created) VALUES(?,?,?)", (pid, name[:40], int(time.time() * 1000)))
+    n = c.execute("UPDATE entries SET profile=? WHERE profile IS NULL", (pid,)).rowcount
+    c.execute("UPDATE shares SET profile=? WHERE profile IS NULL", (pid,))
+    if n:
+        print("%d bejegyzés az első profilhoz rendelve" % n, flush=True)
 
 
 def migrate_stool(c):
@@ -88,7 +115,7 @@ def migrate_stool(c):
     if c.execute("SELECT 1 FROM meta WHERE k='migr_stool'").fetchone():
         return
     n = 0
-    for r in c.execute("SELECT id, at, by, created, data FROM entries").fetchall():
+    for r in c.execute("SELECT id, at, by, created, profile, data FROM entries").fetchall():
         d = json.loads(r["data"])
         b = d.get("bristol")
         if d.get("type") != "symptom" or b not in (1, 2, 3, 4, 5, 6, 7) or isinstance(b, bool):
@@ -97,8 +124,8 @@ def migrate_stool(c):
         if d.get("tags") or d.get("other"):
             d.pop("bristol", None)
             c.execute("UPDATE entries SET data=? WHERE id=?", (json.dumps(d, ensure_ascii=False), r["id"]))
-            c.execute("INSERT INTO entries(id, at, by, created, data) VALUES(?,?,?,?,?)",
-                      (secrets.token_hex(8), r["at"], r["by"], r["created"], json.dumps(stool, ensure_ascii=False)))
+            c.execute("INSERT INTO entries(id, at, by, created, profile, data) VALUES(?,?,?,?,?,?)",
+                      (secrets.token_hex(8), r["at"], r["by"], r["created"], r["profile"], json.dumps(stool, ensure_ascii=False)))
         else:
             stool["notes"] = d.get("notes", "")
             c.execute("UPDATE entries SET data=? WHERE id=?", (json.dumps(stool, ensure_ascii=False), r["id"]))
@@ -248,8 +275,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.update(m.group(1))
         if m and self.command == "DELETE":
             return self.delete(m.group(1))
-        if path == "/api/child" and self.command == "PUT":
-            return self.set_child()
+        if path == "/api/profiles" and self.command == "POST":
+            return self.create_profile()
+        m = re.fullmatch(r"/api/profiles/([0-9a-f]{16})", path)
+        if m and self.command == "PUT":
+            return self.rename_profile(m.group(1))
+        if m and self.command == "DELETE":
+            return self.delete_profile(m.group(1))
         if path == "/api/shares" and self.command == "GET":
             return self.list_shares()
         if path == "/api/shares" and self.command == "POST":
@@ -261,10 +293,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def state(self, me):
         with db() as c:
-            rows = c.execute("SELECT id, by, created, data FROM entries ORDER BY at DESC, created DESC").fetchall()
-            child = c.execute("SELECT v FROM meta WHERE k='child'").fetchone()
-        entries = [{**json.loads(r["data"]), "id": r["id"], "by": r["by"], "createdAt": r["created"]} for r in rows]
-        self.json(200, {"me": me, "child": child["v"] if child else "", "entries": entries})
+            rows = c.execute("SELECT id, by, created, profile, data FROM entries ORDER BY at DESC, created DESC").fetchall()
+            profiles = c.execute("SELECT id, name FROM profiles ORDER BY created, id").fetchall()
+        entries = [{**json.loads(r["data"]), "id": r["id"], "by": r["by"], "createdAt": r["created"], "profile": r["profile"]}
+                   for r in rows]
+        self.json(200, {"me": me, "profiles": [dict(p) for p in profiles], "entries": entries})
+
+    def profile_of(self, c, raw):
+        """A kérésben megadott profil, ha létezik; különben None."""
+        pid = raw.get("profile") if isinstance(raw, dict) else None
+        if isinstance(pid, str) and ID_RE.match(pid) and c.execute("SELECT 1 FROM profiles WHERE id=?", (pid,)).fetchone():
+            return pid
+        return None
 
     def create(self, me):
         raw = self.body()
@@ -276,8 +316,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(400, {"error": str(e)})
         eid = secrets.token_hex(8)
         with db() as c:
-            c.execute("INSERT INTO entries(id, at, by, created, data) VALUES(?,?,?,?,?)",
-                      (eid, d["at"], me, int(time.time() * 1000), json.dumps(d, ensure_ascii=False)))
+            pid = self.profile_of(c, raw) or first_profile(c)   # régi (gyorsítótárazott) kliens: első profil
+            c.execute("INSERT INTO entries(id, at, by, created, profile, data) VALUES(?,?,?,?,?,?)",
+                      (eid, d["at"], me, int(time.time() * 1000), pid, json.dumps(d, ensure_ascii=False)))
         self.json(201, {"id": eid})
 
     def update(self, eid):
@@ -289,8 +330,9 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError as e:
             return self.json(400, {"error": str(e)})
         with db() as c:
-            n = c.execute("UPDATE entries SET at=?, data=? WHERE id=?",
-                          (d["at"], json.dumps(d, ensure_ascii=False), eid)).rowcount
+            pid = self.profile_of(c, raw)   # profil nélkül a bejegyzés a helyén marad
+            n = c.execute("UPDATE entries SET at=?, data=?, profile=COALESCE(?, profile) WHERE id=?",
+                          (d["at"], json.dumps(d, ensure_ascii=False), pid, eid)).rowcount
         self.json(200 if n else 404, {"id": eid} if n else {"error": "nincs ilyen"})
 
     def delete(self, eid):
@@ -298,14 +340,46 @@ class Handler(BaseHTTPRequestHandler):
             n = c.execute("DELETE FROM entries WHERE id=?", (eid,)).rowcount
         self.send(204 if n else 404, b"" if n else b'{"error":"nincs ilyen"}')
 
-    def set_child(self):
+    # ---- profilok (gyerekek) ----
+    def profile_name(self):
         raw = self.body()
         if raw is None:
-            return
+            return None
         name = s(raw.get("name"), 40) if isinstance(raw, dict) else ""
+        if not name:
+            self.json(400, {"error": "name"})
+            return None
+        return name
+
+    def create_profile(self):
+        name = self.profile_name()
+        if name is None:
+            return
+        pid = secrets.token_hex(8)
         with db() as c:
-            c.execute("INSERT INTO meta(k, v) VALUES('child', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (name,))
-        self.json(200, {"name": name})
+            c.execute("INSERT INTO profiles(id, name, created) VALUES(?,?,?)", (pid, name, int(time.time() * 1000)))
+        self.json(201, {"id": pid, "name": name})
+
+    def rename_profile(self, pid):
+        name = self.profile_name()
+        if name is None:
+            return
+        with db() as c:
+            n = c.execute("UPDATE profiles SET name=? WHERE id=?", (name, pid)).rowcount
+        self.json(200 if n else 404, {"id": pid, "name": name} if n else {"error": "nincs ilyen"})
+
+    def delete_profile(self, pid):
+        """Csak üres profil törölhető, és az utolsó nem: bejegyzés így nem veszhet el."""
+        with db() as c:
+            if not c.execute("SELECT 1 FROM profiles WHERE id=?", (pid,)).fetchone():
+                return self.json(404, {"error": "nincs ilyen"})
+            if c.execute("SELECT 1 FROM entries WHERE profile=? LIMIT 1", (pid,)).fetchone():
+                return self.json(409, {"error": "a profilban vannak bejegyzések"})
+            if c.execute("SELECT COUNT(*) FROM profiles").fetchone()[0] <= 1:
+                return self.json(409, {"error": "az utolsó profil nem törölhető"})
+            c.execute("DELETE FROM shares WHERE profile=?", (pid,))
+            c.execute("DELETE FROM profiles WHERE id=?", (pid,))
+        self.send(204)
 
     # ---- megosztó linkek ----
     def shared(self, token):
@@ -313,20 +387,23 @@ class Handler(BaseHTTPRequestHandler):
         now = int(time.time() * 1000)
         with db() as c:
             c.execute("DELETE FROM shares WHERE exp < ?", (now,))
-            sh = c.execute("SELECT exp FROM shares WHERE th=?", (th,)).fetchone()
+            sh = c.execute("SELECT s.exp, s.profile, p.name FROM shares s JOIN profiles p ON p.id = s.profile "
+                           "WHERE s.th=?", (th,)).fetchone()
             if not sh:
                 return self.json(404, {"error": "a link lejárt vagy visszavonták"})
-            rows = c.execute("SELECT id, data FROM entries ORDER BY at DESC, created DESC").fetchall()
-            child = c.execute("SELECT v FROM meta WHERE k='child'").fetchone()
+            # csak a linkhez tartozó gyerek bejegyzései
+            rows = c.execute("SELECT id, data FROM entries WHERE profile=? ORDER BY at DESC, created DESC",
+                             (sh["profile"],)).fetchall()
         entries = [{**json.loads(r["data"]), "id": r["id"]} for r in rows]
-        self.send(200, json.dumps({"child": child["v"] if child else "", "entries": entries, "exp": sh["exp"]},
+        self.send(200, json.dumps({"child": sh["name"], "entries": entries, "exp": sh["exp"]},
                                   ensure_ascii=False).encode("utf-8"), extra={"X-Robots-Tag": "noindex, nofollow"})
 
     def list_shares(self):
         now = int(time.time() * 1000)
         with db() as c:
             c.execute("DELETE FROM shares WHERE exp < ?", (now,))
-            rows = c.execute("SELECT id, created, exp, by FROM shares ORDER BY created DESC").fetchall()
+            rows = c.execute("SELECT s.id, s.created, s.exp, s.by, s.profile, p.name AS profileName FROM shares s "
+                             "LEFT JOIN profiles p ON p.id = s.profile ORDER BY s.created DESC").fetchall()
         self.json(200, {"shares": [dict(r) for r in rows]})
 
     def create_share(self, me):
@@ -340,8 +417,11 @@ class Handler(BaseHTTPRequestHandler):
         now = int(time.time() * 1000)
         sid, exp = secrets.token_hex(8), now + days * 86400 * 1000
         with db() as c:
-            c.execute("INSERT INTO shares(id, th, exp, created, by) VALUES(?,?,?,?,?)",
-                      (sid, hashlib.sha256(token.encode()).hexdigest(), exp, now, me))
+            pid = self.profile_of(c, raw)
+            if not pid:
+                return self.json(400, {"error": "profile"})
+            c.execute("INSERT INTO shares(id, th, exp, created, by, profile) VALUES(?,?,?,?,?,?)",
+                      (sid, hashlib.sha256(token.encode()).hexdigest(), exp, now, me, pid))
         self.json(201, {"id": sid, "token": token, "exp": exp})
 
     def delete_share(self, sid):

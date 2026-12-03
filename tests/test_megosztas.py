@@ -26,13 +26,14 @@ try:
     d = (dt.date.today() - dt.timedelta(days=1)).isoformat()
     _, m = call("/api/entries", {"type": "meal", "at": d + "T08:00", "food": "Joghurt", "allergens": ["Tej"]}, "POST")
     call("/api/entries", {"type": "symptom", "at": d + "T08:40", "tags": ["Csalánkiütés"], "severity": 2, "mealId": m["id"]}, "POST")
-    call("/api/child", {"name": "Bori"}, "PUT")
+    pid = call("/api/state")[1]["profiles"][0]["id"]
+    call("/api/profiles/" + pid, {"name": "Bori"}, "PUT")
 
     # jogosultság: share kezelés belépés nélkül tilos
     assert call("/api/shares", auth=False)[0] == 401
     assert call("/api/shares", {"days": 7}, "POST", auth=False)[0] == 401
-    assert call("/api/shares", {"days": 5}, "POST")[0] == 400  # csak 1/7/30
-    st, sh = call("/api/shares", {"days": 7}, "POST"); assert st == 201 and len(sh["token"]) == 43
+    assert call("/api/shares", {"days": 5, "profile": pid}, "POST")[0] == 400  # csak 1/7/30
+    st, sh = call("/api/shares", {"days": 7, "profile": pid}, "POST"); assert st == 201 and len(sh["token"]) == 43
     tok = sh["token"]
 
     # nyilvános: token nélkül/rossz tokennel nem

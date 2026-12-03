@@ -31,6 +31,12 @@ Az allergén- és tényezőlista két helyen van: `static/js/model.js` és `serv
 - Tünet: tünetcímkék, erősség, melyik étkezés után, tartam, teendő.
 - Széklet: Bristol-skála (1–7). Csak a kóros állag (1–2, 5–7) számít tünetnek az összesítőben; a riportban külön rész mutatja az eloszlást.
 
+## Több gyerek (profilok)
+
+A fejlécben választható ki, melyik gyerek naplója látszik; új profil és átnevezés is ott van. Minden nézet (napló, összesítő, riport) és a megosztó link is csak a kiválasztott profil adatait mutatja. A kiválasztás eszközönként megmarad. Profilt csak akkor lehet törölni, ha nincs benne bejegyzés, és nem az utolsó.
+
+A profilok előtti adatbázisnál a szerver első induláskor létrehozza az első profilt a régi becenévvel (vagy „Gyerek 1” névvel), és minden meglévő bejegyzést és megosztó linket hozzá rendel.
+
 A korábbi verzió a Bristol-értéket a tünetbejegyzésben tárolta; a szerver első induláskor ezeket egyszer átalakítja külön széklet-bejegyzéssé (`meta.migr_stool`).
 
 ## Indítás

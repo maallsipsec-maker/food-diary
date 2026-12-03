@@ -121,6 +121,7 @@ async function onSubmit(ev){
   if(!at||isNaN(new Date(at))) return formError('Add meg az időpontot.');
   const {data,error}=readForm(at);
   if(error) return formError(error);
+  data.profile=S.profile;
   S.saving=true; $('#saveBtn').disabled=true;
   try{
     if(S.editing) await api('PUT','/api/entries/'+encodeURIComponent(S.editing),data);

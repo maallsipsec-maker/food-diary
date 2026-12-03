@@ -23,7 +23,8 @@ export const SHARE=(location.pathname.match(/^\/r\/([A-Za-z0-9_-]{43})$/)||[])[1
 
 // Az egész alkalmazás közös állapota.
 export const S={
-  entries:[], loaded:false, me:'', canWrite:true, childName:'',
+  all:[], entries:[], loaded:false, me:'', canWrite:true,   // all: minden bejegyzés; entries: a kiválasztott profilé
+  profiles:[], profile:'', childName:'',                     // gyerekprofilok, kiválasztott profil id-je és neve
   tab:'naplo', filter:'all',                     // nézet, napló szűrő
   period:14, win:6,                              // összesítő: időszak (nap, 0 = mind), időablak (óra)
   editing:null, mode:'meal', saving:false, relTouched:false, pendingDelete:null,   // űrlap, törlés

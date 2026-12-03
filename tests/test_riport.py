@@ -21,7 +21,8 @@ try:
 
     today = dt.date.today()
     d = lambda n: (today - dt.timedelta(days=n)).isoformat()
-    post("/api/child", {"name": "Bori"}, "PUT")
+    pid = json.load(urllib.request.urlopen(B + "/api/state"))["profiles"][0]["id"]
+    post("/api/profiles/" + pid, {"name": "Bori"}, "PUT")
     m1 = post("/api/entries", {"type": "meal", "at": d(2) + "T08:30", "food": "Joghurt", "brand": "Danone natúr, összetevők: tej, tejfehérje",
                                "amount": "3 evőkanál", "prep": "bolti, kész", "firstTime": True, "allergens": ["Tej"], "traces": ["Földimogyoró"]})
     post("/api/entries", {"type": "symptom", "at": d(2) + "T09:05", "tags": ["Csalánkiütés", "Fejfájás"], "severity": 2,
