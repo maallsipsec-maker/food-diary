@@ -2,12 +2,23 @@
 #--HEAD--
 #!/bin/sh
 # Étkezés- és tünetnapló frissítése (refaktorált verzió). Rootként a CT-ben: sh naplo-deploy.sh
-# Az adatbázist (/var/lib/naplo) és az /etc/naplo.env-et nem módosítja; előtte mentést készít.
+# Az adatbázist (/var/lib/naplo) és az /etc/naplo.env tartalmát nem módosítja (az env jogosultságát 600-ra állítja); előtte mentést készít.
 set -eu
 OPT=${OPT:-/opt/naplo}
 DATA=${DATA:-/var/lib/naplo}
 STAMP=$(date +%Y%m%d-%H%M%S)
 [ -d "$OPT" ] || { echo "Nincs $OPT, ez nem a napló CT-je?"; exit 1; }
+
+ENVF=${ENVF:-/etc/naplo.env}
+if [ -f "$ENVF" ]; then
+  if grep -Eq '^[[:space:]]*AUTH_USERS=.+' "$ENVF" && grep -Eq '^[[:space:]]*TRUST_PROXY_USER_HEADER=.+' "$ENVF"; then
+    echo "HIBA: $ENVF-ben az AUTH_USERS és a TRUST_PROXY_USER_HEADER is be van állítva; csak az egyik kell."
+    echo "Javítsd (a nem használtat tedd megjegyzésbe #-tel), majd futtasd újra. Semmi nem változott."
+    exit 1
+  fi
+  # jelszavak vannak benne: csak root olvashassa (a systemd rootként tölti be)
+  if [ "$(stat -c %a "$ENVF")" != "600" ]; then chmod 600 "$ENVF"; chown root:root "$ENVF" 2>/dev/null || true; echo "    $ENVF jogosultsága: 600"; fi
+fi
 
 echo "1/5 Adatbázis mentése..."
 if [ -f "$DATA/naplo.db" ]; then

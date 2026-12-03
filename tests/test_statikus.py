@@ -36,6 +36,23 @@ try:
     for path in ["/static/../server.py", "/static/%2e%2e/server.py", "/static/index.html", "/static/js/", "/server.py",
                  "/static/js/nincs.js"]:
         assert get(path)[0] in (401, 404), path
-    print("ok: statikus fájlok, CSP, útvonal-védelem rendben")
+    # gyorsítótár: no-cache + ETag, változatlan fájlra 304 tartalom nélkül
+    st, hd, body = get("/static/js/model.js")
+    assert hd["Cache-Control"] == "no-cache" and hd["ETag"], dict(hd)
+    req = urllib.request.Request(B + "/static/js/model.js", headers={"If-None-Match": hd["ETag"]})
+    try:
+        urllib.request.urlopen(req); raise AssertionError("304 helyett 200")
+    except urllib.error.HTTPError as e:
+        assert e.code == 304 and e.read() == b""
+    req = urllib.request.Request(B + "/static/js/model.js", headers={"If-None-Match": '"masik"'})
+    assert urllib.request.urlopen(req).status == 200
+    # az API továbbra sem gyorsítótárazható
+    req = urllib.request.Request(B + "/api/state", headers={"Authorization": "Basic YW5uYTpwdzE="})
+    assert urllib.request.urlopen(req).headers["Cache-Control"] == "no-store"
+    # két belépési mód egyszerre: indulás megtagadva, érthető hibával
+    env2 = dict(env, TRUST_PROXY_USER_HEADER="X-Forwarded-User", PORT="18088")
+    r = subprocess.run([sys.executable, "-I", PROJ + "/server.py"], env=env2, capture_output=True, text=True, timeout=10)
+    assert r.returncode != 0 and "csak az egyik" in r.stderr, (r.returncode, r.stderr)
+    print("ok: statikus fájlok, CSP, útvonal-védelem, ETag, auth-ütközés rendben")
 finally:
     srv.terminate()

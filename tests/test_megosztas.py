@@ -99,7 +99,13 @@ try:
     with sync_playwright() as p:
         br = p.chromium.launch(); pg = br.new_page()
         pg.goto(B + "/r/" + tok); pg.wait_for_selector(".alert")
-        assert "lejárt" in pg.inner_text("#viewRep"); br.close()
+        assert "lejárt" in pg.inner_text("body"); br.close()
+    # a szerver már a HTML-nél 404-et ad lejárt / ismeretlen / hibás formájú tokenre
+    for t in (tok, "A" * 43, "rovid", ""):
+        try:
+            urllib.request.urlopen(B + "/r/" + t); raise AssertionError("200 jött: " + t)
+        except urllib.error.HTTPError as e:
+            assert e.code == 404 and "lejárt" in e.read().decode(), t
     assert not errors, errors
     print("ok: megosztó link (létrehozás, nyilvános olvasás, visszavonás, lejárat, jogosultság) rendben")
 finally:

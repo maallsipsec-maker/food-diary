@@ -54,6 +54,14 @@ CTYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=ut
 STATIC_FILES = {"/static/" + f.relative_to(STATIC).as_posix(): f
                 for f in STATIC.rglob("*") if f.is_file() and f.suffix in CTYPES and f.name != "index.html"}
 INDEX = STATIC / "index.html"
+# Lejárt, visszavont vagy ismeretlen megosztó link
+GONE_PAGE = """<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><meta name="robots" content="noindex,nofollow">
+<title>Lejárt link · Étkezés- és tünetnapló</title><link rel="stylesheet" href="/static/css/app.css"></head>
+<body><main class="wrap"><h1>Étkezés- és tünetnapló</h1>
+<p class="alert">Ez a link lejárt, vagy visszavonták. Kérj újat attól, aki küldte.</p></main></body></html>
+""".encode("utf-8")
 # Nincs inline script/stílus: minden a static/ mappából jön.
 CSP = ("default-src 'self'; style-src 'self'; script-src 'self'; "
        "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
@@ -222,7 +230,7 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "naplo"
 
     # ---- segédek ----
-    def send(self, code, body=b"", ctype="application/json; charset=utf-8", extra=None, api=True):
+    def send(self, code, body=b"", ctype="application/json; charset=utf-8", extra=None, cache="no-store"):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
@@ -230,12 +238,27 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Content-Security-Policy", CSP)
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache)
         for k, v in (extra or {}).items():
             self.send_header(k, v)
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(body)
+
+    def send_file(self, body, ctype):
+        """Statikus fájl és főoldal: a böngésző minden betöltéskor rákérdez (no-cache), de ha nem változott,
+        304-et kap tartalom nélkül. Frissítés után így azonnal az új verzió jön, Ctrl+F5 nélkül,
+        és nem keveredhet régi és új JS-fájl."""
+        etag = '"%s"' % hashlib.sha256(body).hexdigest()[:32]
+        if etag in [x.strip() for x in self.headers.get("If-None-Match", "").split(",")]:
+            return self.send(304, b"", ctype, extra={"ETag": etag}, cache="no-cache")
+        self.send(200, body, ctype, extra={"ETag": etag}, cache="no-cache")
+
+    def share_alive(self, token):
+        th = hashlib.sha256(token.encode()).hexdigest()
+        with db() as c:
+            return c.execute("SELECT 1 FROM shares s JOIN profiles p ON p.id = s.profile WHERE s.th=? AND s.exp >= ?",
+                             (th, int(time.time() * 1000))).fetchone() is not None
 
     def json(self, code, obj):
         self.send(code, json.dumps(obj, ensure_ascii=False).encode("utf-8"))
@@ -283,12 +306,14 @@ class Handler(BaseHTTPRequestHandler):
         # statikus JS/CSS: belépés nélkül is (a megosztó linkhez kell), adatot nem tartalmaz
         f = STATIC_FILES.get(path)
         if f and self.command in ("GET", "HEAD"):
-            return self.send(200, f.read_bytes(), CTYPES[f.suffix])
-        # nyilvános, tokenes, csak olvasható riport (belépés nélkül)
-        m = re.fullmatch(r"/r/(%s)" % TOKEN_RE, path)
+            return self.send_file(f.read_bytes(), CTYPES[f.suffix])
+        # nyilvános, tokenes, csak olvasható riport (belépés nélkül); lejárt/ismeretlen linkre rendes 404-es oldal
+        m = re.fullmatch(r"/r/([^/]*)", path)
         if m and self.command in ("GET", "HEAD"):
-            return self.send(200, INDEX.read_bytes(), "text/html; charset=utf-8",
-                             extra={"X-Robots-Tag": "noindex, nofollow"})
+            robots = {"X-Robots-Tag": "noindex, nofollow"}
+            if not (re.fullmatch(TOKEN_RE, m.group(1)) and self.share_alive(m.group(1))):
+                return self.send(404, GONE_PAGE, "text/html; charset=utf-8", extra=robots)
+            return self.send(200, INDEX.read_bytes(), "text/html; charset=utf-8", extra=robots)
         m = re.fullmatch(r"/api/shared/(%s)" % TOKEN_RE, path)
         if m and self.command == "GET":
             return self.shared(m.group(1))
@@ -297,7 +322,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(401, b'{"error":"belepes kell"}',
                              extra={"WWW-Authenticate": 'Basic realm="Naplo", charset="UTF-8"'})
         if path in ("/", "/index.html") and self.command in ("GET", "HEAD"):
-            return self.send(200, INDEX.read_bytes(), "text/html; charset=utf-8")
+            return self.send_file(INDEX.read_bytes(), "text/html; charset=utf-8")
         if path == "/api/state" and self.command == "GET":
             return self.state(me)
         if path == "/api/entries" and self.command == "POST":
@@ -586,6 +611,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    if USERS and TRUST_HEADER:
+        sys.exit("HIBA: az AUTH_USERS és a TRUST_PROXY_USER_HEADER közül csak az egyik adható meg (/etc/naplo.env).")
     init_db()
     if USERS:
         print("Belépés: HTTP Basic, %d felhasználó" % len(USERS), flush=True)
