@@ -57,8 +57,8 @@ export function openSheet(mode,entry){
   $$('#tagBox input,#algBox input,#trigBox input,#trcBox input').forEach(i=>{i.checked=false});
   $('#trcBox').closest('details').open=false;
   $('#formError').hidden=true; $('#redFlag').hidden=true;
-  $('#mealFields').hidden=mode!=='meal'; $('#symFields').hidden=mode!=='symptom';
-  $('#sheetTitle').textContent=(mode==='meal'?'Étkezés':'Tünet')+(entry?' szerkesztése':' rögzítése');
+  $('#mealFields').hidden=mode!=='meal'; $('#symFields').hidden=mode!=='symptom'; $('#stoolFields').hidden=mode!=='stool';
+  $('#sheetTitle').textContent={meal:'Étkezés',symptom:'Tünet',stool:'Széklet'}[mode]+(entry?' szerkesztése':' rögzítése');
   $('#fAt').value=entry?entry.at:nowValue();
   refreshFoodList();
   if(mode==='meal'&&entry){
@@ -72,16 +72,17 @@ export function openSheet(mode,entry){
   if(mode==='symptom'){
     if(entry){
       setChecked('#tagBox input',entry.tags);
-      $('#fOther').value=entry.other||''; $('#fBristol').value=entry.bristol?String(entry.bristol):'';
+      $('#fOther').value=entry.other||'';
       $('#fDur').value=entry.duration||''; $('#fAction').value=entry.action||'';
       const r=$('input[name=sev][value="'+entry.severity+'"]'); if(r) r.checked=true;
     }
     refreshMeals(entry?(entry.mealId||''):undefined);
     updateRedFlag();
   }
+  if(mode==='stool') $('#fBristol').value=entry?String(entry.bristol):'';
   $('#fNotes').value=entry?(entry.notes||''):'';
   $('#sheet').hidden=false;
-  (mode==='meal'?$('#fFood'):$('#fAt')).focus();
+  ({meal:$('#fFood'),symptom:$('#fAt'),stool:$('#fBristol')})[mode].focus();
 }
 function closeSheet(){ $('#sheet').hidden=true; S.editing=null; }
 function formError(t){ const el=$('#formError'); el.textContent=t; el.hidden=false; }
@@ -98,13 +99,18 @@ function readForm(at){
       allergens:checked('#algBox'),triggers:checked('#trigBox'),traces:checked('#trcBox'),
       notes:$('#fNotes').value.trim()}};
   }
+  if(S.mode==='stool'){
+    const bristol=Number($('#fBristol').value);
+    if(!bristol) return {error:'Válaszd ki a széklet állagát.'};
+    return {data:{type:'stool',at,bristol,notes:$('#fNotes').value.trim()}};
+  }
   const tags=checked('#tagBox'), other=$('#fOther').value.trim();
-  const sev=$('input[name=sev]:checked'), bristol=Number($('#fBristol').value)||null;
-  if(!tags.length&&!other&&!bristol) return {error:'Jelölj meg legalább egy tünetet vagy a széklet állagát.'};
-  if((tags.length||other)&&!sev) return {error:'Válaszd ki, mennyire volt erős.'};   // csak széklethez nem kell
+  const sev=$('input[name=sev]:checked');
+  if(!tags.length&&!other) return {error:'Jelölj meg legalább egy tünetet.'};
+  if(!sev) return {error:'Válaszd ki, mennyire volt erős.'};
   const mealId=$('#fRel').value||null, m=mealId?mealById(mealId):null;
   const dm=m?Math.round((new Date(at)-new Date(m.at))/6e4):null;   // tartalék, ha az étkezést később törlik
-  return {data:{type:'symptom',at,tags,other,bristol,severity:sev?Number(sev.value):null,mealId,delayMin:dm,
+  return {data:{type:'symptom',at,tags,other,severity:Number(sev.value),mealId,delayMin:dm,
     duration:$('#fDur').value,action:$('#fAction').value.trim(),notes:$('#fNotes').value.trim()}};
 }
 
@@ -129,6 +135,7 @@ export function initForm(){
   buildTags(); buildAllergens();
   $('#addMeal').addEventListener('click',()=>openSheet('meal'));
   $('#addSym').addEventListener('click',()=>openSheet('symptom'));
+  $('#addStool').addEventListener('click',()=>openSheet('stool'));
   $('#sheet').addEventListener('click',ev=>{ if(ev.target.closest('[data-close]')) closeSheet(); });
   document.addEventListener('keydown',ev=>{ if(ev.key==='Escape'&&!$('#sheet').hidden) closeSheet(); });
   $('#f').addEventListener('submit',onSubmit);

@@ -30,12 +30,15 @@ export const S={
 };
 
 /* ---------- tünet ↔ étkezés ---------- */
-// Statisztikához: a tünetek + kóros székletállag
-export const symTags=s=>[...(s.tags||[]),...(s.other?[s.other]:[]),...(bristolAbnormal(s.bristol)?[BRISTOL[s.bristol]]:[])];
-// Megjelenítéshez: mint fent, de a normál székletállag is látszik
-export const showTags=s=>[...symTags(s),...(s.bristol&&!bristolAbnormal(s.bristol)?[BRISTOL[s.bristol]]:[])];
-// Tünetnek számít-e (a csak normál székletet rögzítő bejegyzés nem)
-export const isSymptom=e=>e.type==='symptom'&&symTags(e).length>0;
+// Bejegyzéstípusok: 'meal' (étkezés), 'symptom' (tünet), 'stool' (széklet, Bristol 1–7).
+// Statisztikához: a tünet címkéi; székletnél csak a kóros állag
+export const symTags=s=>s.type==='stool'
+  ?(bristolAbnormal(s.bristol)?[BRISTOL[s.bristol]]:[])
+  :[...(s.tags||[]),...(s.other?[s.other]:[])];
+// Megjelenítéshez: székletnél a normál állag is
+export const showTags=s=>s.type==='stool'?[BRISTOL[s.bristol]||'']:symTags(s);
+// Tünetnek számít-e: minden tünet, és a kóros széklet
+export const isSymptom=e=>e.type==='symptom'||(e.type==='stool'&&bristolAbnormal(e.bristol));
 export const mealById=id=>S.entries.find(e=>e.id===id&&e.type==='meal');
 
 // Percben: a megjelölt étkezés aktuális idejéből számol (utólagos javítás után is helyes);
@@ -71,7 +74,7 @@ export function summaryData(){
   const cutoff=S.period?Date.now()-S.period*864e5:0;
   const es=S.entries.filter(e=>new Date(e.at).getTime()>=cutoff);
   const meals=es.filter(e=>e.type==='meal'), syms=es.filter(isSymptom);
-  const stools=es.filter(e=>e.type==='symptom'&&e.bristol);
+  const stools=es.filter(e=>e.type==='stool');
   const winMs=S.win*36e5;
   const foods=new Map(), algs=new Map(), trigs=new Map();
   const count=(map,name,hit)=>{ let x=map.get(name); if(!x){ x={name,n:0,hit:0}; map.set(name,x); } x.n++; if(hit) x.hit++; };

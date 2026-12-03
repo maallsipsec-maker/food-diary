@@ -32,6 +32,7 @@
         <button type="button" class="pill" data-f="symday">Tünetes napok</button>
         <button type="button" class="pill" data-f="meal">Étkezések</button>
         <button type="button" class="pill" data-f="symptom">Tünetek</button>
+        <button type="button" class="pill" data-f="stool">Széklet</button>
       </div>
       <div id="log" class="wrap g12"></div>
     </div>
@@ -102,6 +103,7 @@
   <div class="bar-in">
     <button type="button" class="btn primary" id="addMeal">+ Étkezés</button>
     <button type="button" class="btn sym" id="addSym">+ Tünet</button>
+    <button type="button" class="btn stool" id="addStool">+ Széklet</button>
   </div>
 </div>
 
@@ -138,19 +140,6 @@
       <fieldset><legend>Tünetek</legend><div id="tagBox"></div></fieldset>
       <p class="alert" id="redFlag" hidden>Ha ez most is fennáll, hívjátok a 112-t vagy forduljatok azonnal orvoshoz. A naplózás utána is ráér.</p>
       <label class="field"><span>Más tünet</span><input type="text" id="fOther" autocomplete="off" maxlength="120"></label>
-      <label class="field"><span>Széklet állaga (Bristol-skála, ha volt)</span>
-        <select id="fBristol">
-          <option value="">nem volt / nem releváns</option>
-          <option value="1">1 – Kemény, különálló bogyók (székrekedés)</option>
-          <option value="2">2 – Hurka alakú, de darabos / rögös</option>
-          <option value="3">3 – Hurka alakú, repedezett felszínű (normál)</option>
-          <option value="4">4 – Sima, puha, kolbász alakú (ideális)</option>
-          <option value="5">5 – Puha, jól elkülönülő darabok (hasmenés felé)</option>
-          <option value="6">6 – Pépes, szaggatott szélű darabok (hasmenés)</option>
-          <option value="7">7 – Teljesen folyékony (hasmenés)</option>
-        </select>
-        <small class="hint">Csak a széklet is rögzíthető, ilyenkor az erősség nem kell. A 3–4 normál, nem számít tünetnek.</small>
-      </label>
       <fieldset>
         <legend>Mennyire volt erős</legend>
         <div class="sev-radios">
@@ -165,6 +154,22 @@
         <select id="fDur"><option value=""></option><option>még tart</option><option>15 percnél rövidebb</option><option>15–60 perc</option><option>1–3 óra</option><option>3 óránál hosszabb</option><option>egy napnál tovább</option></select>
       </label>
       <label class="field"><span>Mit tettetek?</span><input type="text" id="fAction" autocomplete="off" placeholder="pl. gyógyszer (amit az orvos javasolt), orvost hívtatok"></label>
+    </div>
+
+    <div id="stoolFields" class="wrap g14" hidden>
+      <label class="field"><span>Állag (Bristol-skála)</span>
+        <select id="fBristol">
+          <option value="">válassz…</option>
+          <option value="1">1 – Kemény, különálló bogyók (székrekedés)</option>
+          <option value="2">2 – Hurka alakú, de darabos / rögös</option>
+          <option value="3">3 – Hurka alakú, repedezett felszínű (normál)</option>
+          <option value="4">4 – Sima, puha, kolbász alakú (ideális)</option>
+          <option value="5">5 – Puha, jól elkülönülő darabok (hasmenés felé)</option>
+          <option value="6">6 – Pépes, szaggatott szélű darabok (hasmenés)</option>
+          <option value="7">7 – Teljesen folyékony (hasmenés)</option>
+        </select>
+      </label>
+      <p class="hint">1–2 székrekedés, 3–4 normál, 5–7 hasmenés felé. Csak a kóros állag számít tünetnek az összesítőben. Ha vér vagy nyálka is volt, azt tünetként is rögzítsd.</p>
     </div>
 
     <label class="field"><span>Megjegyzés</span><textarea id="fNotes" rows="2"></textarea></label>

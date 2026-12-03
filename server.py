@@ -79,6 +79,33 @@ def init_db():
         c.execute("CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT NOT NULL)")
         c.execute("CREATE TABLE IF NOT EXISTS shares("
                   "id TEXT PRIMARY KEY, th TEXT NOT NULL UNIQUE, exp INTEGER NOT NULL, created INTEGER NOT NULL, by TEXT)")
+        migrate_stool(c)
+
+
+def migrate_stool(c):
+    """Egyszeri átalakítás: a tünetbejegyzésekben tárolt Bristol-érték külön "stool" (széklet) bejegyzés lesz.
+    Csak székletet tartalmazó tünet -> átíródik székletté; tünet + széklet -> a tünet marad, mellé új széklet."""
+    if c.execute("SELECT 1 FROM meta WHERE k='migr_stool'").fetchone():
+        return
+    n = 0
+    for r in c.execute("SELECT id, at, by, created, data FROM entries").fetchall():
+        d = json.loads(r["data"])
+        b = d.get("bristol")
+        if d.get("type") != "symptom" or b not in (1, 2, 3, 4, 5, 6, 7) or isinstance(b, bool):
+            continue
+        stool = {"type": "stool", "at": d["at"], "bristol": b, "notes": ""}
+        if d.get("tags") or d.get("other"):
+            d.pop("bristol", None)
+            c.execute("UPDATE entries SET data=? WHERE id=?", (json.dumps(d, ensure_ascii=False), r["id"]))
+            c.execute("INSERT INTO entries(id, at, by, created, data) VALUES(?,?,?,?,?)",
+                      (secrets.token_hex(8), r["at"], r["by"], r["created"], json.dumps(stool, ensure_ascii=False)))
+        else:
+            stool["notes"] = d.get("notes", "")
+            c.execute("UPDATE entries SET data=? WHERE id=?", (json.dumps(stool, ensure_ascii=False), r["id"]))
+        n += 1
+    c.execute("INSERT INTO meta(k, v) VALUES('migr_stool', ?)", (str(n),))
+    if n:
+        print("Átalakítva %d Bristol-érték külön széklet-bejegyzéssé" % n, flush=True)
 
 
 def s(v, n):
@@ -90,7 +117,7 @@ def clean(d):
     if not isinstance(d, dict):
         raise ValueError("body")
     t, at = d.get("type"), d.get("at")
-    if t not in ("meal", "symptom") or not isinstance(at, str) or not AT_RE.match(at):
+    if t not in ("meal", "symptom", "stool") or not isinstance(at, str) or not AT_RE.match(at):
         raise ValueError("type/at")
     time.strptime(at, "%Y-%m-%dT%H:%M")
     out = {"type": t, "at": at, "notes": s(d.get("notes"), 1000)}
@@ -105,25 +132,26 @@ def clean(d):
         for key, allowed in (("allergens", ALLERGENS), ("traces", ALLERGENS), ("triggers", TRIGGERS)):
             raw = d.get(key)
             out[key] = [a for a in allowed if isinstance(raw, list) and a in raw]
+    elif t == "stool":
+        bristol = d.get("bristol")
+        if bristol not in (1, 2, 3, 4, 5, 6, 7) or isinstance(bristol, bool):
+            raise ValueError("bristol")
+        out["bristol"] = bristol
     else:
         raw = d.get("tags")
         tags = [s(x, 60) for x in raw if isinstance(x, str)][:20] if isinstance(raw, list) else []
         tags = [x for x in tags if x]
         other = s(d.get("other"), 120)
-        bristol = d.get("bristol")
-        ok_bristol = bristol in (1, 2, 3, 4, 5, 6, 7) and not isinstance(bristol, bool)
-        if not tags and not other and not ok_bristol:
+        if not tags and not other:
             raise ValueError("tags")
         sev = d.get("severity")
-        ok_sev = sev in (1, 2, 3) and not isinstance(sev, bool)
-        if (tags or other) and not ok_sev:      # csak székletnél (Bristol) nem kötelező
+        if sev not in (1, 2, 3) or isinstance(sev, bool):
             raise ValueError("severity")
         meal_id = d.get("mealId")
         delay = d.get("delayMin")
         ok_delay = isinstance(delay, (int, float)) and not isinstance(delay, bool) and -10**6 < delay < 10**6
         out.update({
-            "tags": tags, "other": other, "severity": sev if ok_sev else None,
-            "bristol": bristol if ok_bristol else None,
+            "tags": tags, "other": other, "severity": sev,
             "mealId": meal_id if isinstance(meal_id, str) and ID_RE.match(meal_id) else None,
             "delayMin": int(delay) if ok_delay else None,
             "duration": s(d.get("duration"), 40), "action": s(d.get("action"), 300),

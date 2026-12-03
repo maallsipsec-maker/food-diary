@@ -21,7 +21,7 @@ export async function load(){
     S.me=d.me||'';
     if(sig!==lastSig||!S.loaded){        // csak változáskor rajzol újra (15 mp-es lekérdezés)
       lastSig=sig; S.childName=d.child||'';
-      S.entries=d.entries.filter(e=>typeof e.at==='string'&&(e.type==='meal'||e.type==='symptom'));
+      S.entries=d.entries.filter(e=>typeof e.at==='string'&&(e.type==='meal'||e.type==='symptom'||e.type==='stool'));
       S.loaded=true;
       const inp=$('#childName'); if(document.activeElement!==inp) inp.value=S.childName;
       handlers.render();

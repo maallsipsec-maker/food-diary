@@ -24,6 +24,15 @@ tools/build-deploy.sh     bemásolható frissítő script előállítása
 
 Az allergén- és tényezőlista két helyen van: `static/js/model.js` és `server.py`. Ha módosul, mindkettőben kell.
 
+
+## Bejegyzéstípusok
+
+- Étkezés: étel, termék/összetevők, mennyiség, elkészítés, allergének, egyéb kiváltó tényezők.
+- Tünet: tünetcímkék, erősség, melyik étkezés után, tartam, teendő.
+- Széklet: Bristol-skála (1–7). Csak a kóros állag (1–2, 5–7) számít tünetnek az összesítőben; a riportban külön rész mutatja az eloszlást.
+
+A korábbi verzió a Bristol-értéket a tünetbejegyzésben tárolta; a szerver első induláskor ezeket egyszer átalakítja külön széklet-bejegyzéssé (`meta.migr_stool`).
+
 ## Indítás
 
 ```
