@@ -41,6 +41,10 @@ try:
     for b in bad[:-1]:
         assert call("/api/phases", {**b, "profile": pid}, "POST")[0] == 400, b
     assert call("/api/phases", bad[-1], "POST")[0] == 400
+    # kezelés típus: a szakasz kihágást nem számol, felirata "Kezelés: …"
+    _, tr = call("/api/phases", {"kind": "treat", "subject": "H. pylori eradikáció", "start": day(1), "profile": pid}, "POST")
+    assert tr and next(p for p in call("/api/state")[1]["phases"] if p["id"] == tr["id"])["kind"] == "treat"
+    assert call("/api/phases/" + tr["id"], method="DELETE")[0] == 204
     # profil törlése nem engedett, ha szakasza van
     _, ph = call("/api/phases", {"kind": "elim", "subject": "Hal", "start": day(1), "profile": other["id"]}, "POST")
     assert call("/api/profiles/" + other["id"], method="DELETE")[0] == 409
@@ -59,6 +63,9 @@ try:
         pg.click("#phaseAdd")
         pg.click("#phaseForm button[type=submit]")
         assert "mit hagytok el" in pg.inner_text("#phError")
+        pg.select_option("#phKind", "treat"); pg.click("#phaseForm button[type=submit]")
+        assert "milyen kezelés" in pg.inner_text("#phError")
+        pg.select_option("#phKind", "elim")
         pg.fill("#phSubject", "Tej"); pg.fill("#phStart", day(3)); pg.fill("#phNotes", "allergológus kérte")
         pg.click("#phaseForm button[type=submit]")
         pg.wait_for_selector("#phaseList .phase")
@@ -83,7 +90,7 @@ try:
         # riport + megosztó link: szakasz rész
         pg.goto(B + "/#riport"); pg.reload(); pg.wait_for_selector("#repDoc h1")
         rep = pg.inner_text("#repDoc")
-        assert "Eliminációs és visszavezetési szakaszok" in rep and "1 / 4" in rep and "4 / 4" in rep and "Keksz" in rep, rep
+        assert "Szakaszok: elimináció, visszavezetés, kezelés" in rep and "1 / 4" in rep and "4 / 4" in rep and "Keksz" in rep, rep
         _, sh = call("/api/shares", {"days": 1, "profile": pid}, "POST")
         pg.goto(B + "/r/" + sh["token"]); pg.wait_for_selector("#repDoc h1")
         assert "Elimináció: Tej" in pg.inner_text("#repDoc")

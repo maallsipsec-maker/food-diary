@@ -111,8 +111,9 @@ export function summaryData(){
 export const topTags=f=>[...f.tags.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]).join(', ');
 
 /* ---------- eliminációs / visszavezetési szakaszok ---------- */
-// szakasz: {id, kind:'elim'|'reintro', subject:'Tej', start:'2026-12-01', end:'' (= folyamatban), notes}
-export const phaseLabel=ph=>(ph.kind==='elim'?'Elimináció: ':'Visszavezetés: ')+ph.subject;
+// szakasz: {id, kind:'elim'|'reintro'|'treat', subject:'Tej', start:'2026-12-01', end:'' (= folyamatban), notes}
+const KIND={elim:'Elimináció: ',reintro:'Visszavezetés: ',treat:'Kezelés: '};
+export const phaseLabel=ph=>(KIND[ph.kind]||'')+ph.subject;
 export const phaseEnd=ph=>ph.end||todayStr();
 const addDays=(key,n)=>{ const d=new Date(key+'T00:00'); d.setDate(d.getDate()+n); return dateStr(d); };
 const dayDiff=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);

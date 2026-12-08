@@ -85,7 +85,7 @@ function phaseSection(){
     if(ph.kind==='elim'&&st.exposures.length) warns.push(h('p',{class:'sm'},phaseLabel(ph)+': a szakasz alatt '+st.exposures.length
       +' étkezésben szerepelt ('+st.exposures.map(m=>fmtDate(new Date(m.at))+' '+m.food).join(', ')+').'));
   }
-  return sec('Eliminációs és visszavezetési szakaszok',
+  return sec('Szakaszok: elimináció, visszavezetés, kezelés',
     rtable(['Szakasz','Időszak','Nap','Tünetes nap a szakasz alatt','Tünetes nap előtte (ugyanannyi nap)','Megjegyzés'],rows,[2]),
     ...warns,
     h('p',{class:'sm'},'Tünetes nap: amelyiken legalább egy tünet vagy kóros széklet volt. Ha előtte kevesebb napot naplóztak, az összevetés kevésbé megbízható.'));

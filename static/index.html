@@ -100,13 +100,13 @@
         <div class="tagcount" id="tagCount"></div>
       </div>
       <div class="card">
-        <h2>Eliminációs és visszavezetési szakaszok</h2>
+        <h2>Szakaszok: elimináció, visszavezetés, kezelés</h2>
         <ul class="phases" id="phaseList"></ul>
         <button type="button" class="btn" id="phaseAdd">+ Új szakasz</button>
         <form class="phase-form" id="phaseForm" hidden>
           <div class="controls">
             <label class="field"><span>Típus</span>
-              <select id="phKind"><option value="elim">Elimináció (elhagyás)</option><option value="reintro">Visszavezetés</option></select>
+              <select id="phKind"><option value="elim">Elimináció (elhagyás)</option><option value="reintro">Visszavezetés</option><option value="treat">Kezelés (pl. antibiotikum)</option></select>
             </label>
             <label class="field"><span>Mit</span><input type="text" id="phSubject" list="phSubjects" maxlength="60" autocomplete="off" placeholder="pl. Tej"></label>
             <datalist id="phSubjects"></datalist>
@@ -119,7 +119,7 @@
           <p class="alert" id="phError" hidden></p>
           <div class="actions"><button type="submit" class="btn primary">Mentés</button><button type="button" class="btn" id="phCancel">Mégsem</button></div>
         </form>
-        <p class="hint">Allergénnév (pl. „Tej”) esetén a szakasz alatt jelzi, ha mégis került olyan étel, ami tartalmazza vagy nyomokban tartalmazza. Az összevetés az előtte lévő, ugyanolyan hosszú időszakkal történik.</p>
+        <p class="hint">Kezelésnél (pl. „H. pylori eradikáció”) a riport elkülöníti az ez alatti tüneteket; kezelés alatt eliminációt, visszavezetést ne kezdjetek, mert nem lesz értékelhető. Allergénnév (pl. „Tej”) esetén a szakasz alatt jelzi, ha mégis került olyan étel, ami tartalmazza vagy nyomokban tartalmazza. Az összevetés az előtte lévő, ugyanolyan hosszú időszakkal történik.</p>
       </div>
       <div class="card">
         <h2>Átadás az orvosnak</h2>

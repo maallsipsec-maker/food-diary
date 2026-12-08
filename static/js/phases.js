@@ -36,7 +36,7 @@ function phaseItem(ph){
 
 export function renderPhases(){
   const list=$('#phaseList'); if(!list) return;
-  list.replaceChildren(...(S.phases.length?S.phases.map(phaseItem):[h('li',{class:'hint'},'Még nincs szakasz. Ha az orvos elhagyást vagy visszavezetést kér, itt jelöljétek, és a riport összeveti a tüneteket az előtte lévő időszakkal.')]));
+  list.replaceChildren(...(S.phases.length?S.phases.map(phaseItem):[h('li',{class:'hint'},'Még nincs szakasz. Ha az orvos elhagyást, visszavezetést vagy kezelést kér, itt jelöljétek, és a riport összeveti a tüneteket az előtte lévő időszakkal.')]));
   $('#phaseForm').hidden=editing===null;
   $('#phaseAdd').hidden=editing!==null||!S.canWrite;
 }
@@ -58,7 +58,7 @@ async function save(ev){
   ev.preventDefault();
   const data={kind:$('#phKind').value,subject:$('#phSubject').value.trim(),start:$('#phStart').value,
     end:$('#phEnd').value,notes:$('#phNotes').value.trim(),profile:S.profile};
-  if(!data.subject) return formError('Írd be, mit hagytok el vagy vezettek vissza.');
+  if(!data.subject) return formError(data.kind==='treat'?'Írd be, milyen kezelés.':'Írd be, mit hagytok el vagy vezettek vissza.');
   if(!data.start) return formError('Add meg a kezdő napot.');
   if(data.end&&data.end<data.start) return formError('A vége nem lehet a kezdet előtt.');
   try{

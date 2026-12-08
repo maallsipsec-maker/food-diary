@@ -194,6 +194,7 @@ a.btn.primary{color:var(--accent-ink)}
 .phases{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px}
 .phase{border-left:4px solid var(--accent); padding:4px 0 4px 10px; display:flex; flex-direction:column; gap:4px}
 .phase.reintro{border-left-color:var(--trig)}
+.phase.treat{border-left-color:var(--sym)}
 .phase-head{display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline}
 .phase .warn{color:var(--sym); font-size:14px}
 .phase .foot{display:flex; gap:12px; flex-wrap:wrap}
@@ -201,6 +202,7 @@ a.btn.primary{color:var(--accent-ink)}
 .phase-now{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px}
 .phase-chip{display:inline-block; font-size:12px; font-weight:600; border-radius:6px; padding:1px 8px; background:var(--accent-soft); color:var(--accent); border:1px solid var(--accent)}
 .phase-chip.reintro{color:var(--trig); border-color:var(--trig); background:var(--trig-soft)}
+.phase-chip.treat{color:var(--sym); border-color:var(--sym); background:var(--sym-soft)}
 .phase-now .phase-chip{font-size:14px; padding:4px 10px}
 label.btn{cursor:pointer}
 .controls{display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end}

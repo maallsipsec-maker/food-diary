@@ -31,9 +31,9 @@ Az allergén- és tényezőlista két helyen van: `static/js/model.js` és `serv
 - Tünet: tünetcímkék, erősség, melyik étkezés után, tartam, teendő.
 - Széklet: Bristol-skála (1–7). Csak a kóros állag (1–2, 5–7) számít tünetnek az összesítőben; a riportban külön rész mutatja az eloszlást.
 
-## Eliminációs és visszavezetési szakaszok
+## Szakaszok: elimináció, visszavezetés, kezelés
 
-Az Összesítő fülön jelölhető, ha az orvos kérésére valamit elhagytok (elimináció) vagy visszavezettek: mit, mettől, meddig (üresen: folyamatban). A napló tetején látszik a futó szakasz és hányadik napja tart, a napok fejlécén is. Az összesítő és a riport minden szakaszra megmutatja a tünetes napokat a szakasz alatt és az előtte lévő, ugyanolyan hosszú időszakban; eliminációnál jelzi, ha a szakasz alatt mégis került olyan étel, amely a kerülendőt tartalmazza vagy nyomokban tartalmazza (allergénnév vagy az étel nevében szereplő szó alapján).
+Az Összesítő fülön jelölhető, ha az orvos kérésére valamit elhagytok (elimináció), visszavezettek, vagy kezelés zajlik (pl. antibiotikum; a riport elkülöníti az ez alatti tüneteket): mit, mettől, meddig (üresen: folyamatban). A napló tetején látszik a futó szakasz és hányadik napja tart, a napok fejlécén is. Az összesítő és a riport minden szakaszra megmutatja a tünetes napokat a szakasz alatt és az előtte lévő, ugyanolyan hosszú időszakban; eliminációnál jelzi, ha a szakasz alatt mégis került olyan étel, amely a kerülendőt tartalmazza vagy nyomokban tartalmazza (allergénnév vagy az étel nevében szereplő szó alapján).
 
 ## Teljes mentés (export / import)
 

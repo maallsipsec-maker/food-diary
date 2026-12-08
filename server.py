@@ -199,8 +199,8 @@ def clean(d):
 
 
 def clean_phase(d):
-    """Eliminációs / visszavezetési szakasz: {kind, subject, start, end, notes}; ValueError, ha hibás."""
-    if not isinstance(d, dict) or d.get("kind") not in ("elim", "reintro"):
+    """Szakasz: elimináció / visszavezetés / kezelés; {kind, subject, start, end, notes}; ValueError, ha hibás."""
+    if not isinstance(d, dict) or d.get("kind") not in ("elim", "reintro", "treat"):
         raise ValueError("kind")
     subject = s(d.get("subject"), 60)
     if not subject:
