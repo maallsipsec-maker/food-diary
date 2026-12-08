@@ -70,6 +70,37 @@
   <section id="viewSum" aria-label="Összesítő" hidden>
     <div class="wrap">
       <div class="card">
+        <h2>Átadás az orvosnak</h2>
+        <div class="actions">
+          <a class="btn primary" href="#riport">Riport megnyitása</a>
+          <button type="button" class="btn" id="btnCopy">Összesítő másolása szövegként</button>
+        </div>
+        <textarea id="copyFallback" readonly hidden aria-label="Másolható összesítő"></textarea>
+        <p class="note-box">Ez gyakorisági kimutatás, nem diagnózis. Étel vagy ételcsoport elhagyásáról az allergológussal / gasztroenterológussal egyeztessetek előbb: a korai kihagyás elronthatja a vizsgálati eredményeket.</p>
+      </div>
+      <div class="card">
+        <h2>Szakaszok: elimináció, visszavezetés, kezelés</h2>
+        <ul class="phases" id="phaseList"></ul>
+        <button type="button" class="btn" id="phaseAdd">+ Új szakasz</button>
+        <form class="phase-form" id="phaseForm" hidden>
+          <div class="controls">
+            <label class="field"><span>Típus</span>
+              <select id="phKind"><option value="elim">Elimináció (elhagyás)</option><option value="reintro">Visszavezetés</option><option value="treat">Kezelés (pl. antibiotikum)</option></select>
+            </label>
+            <label class="field"><span>Mit</span><input type="text" id="phSubject" list="phSubjects" maxlength="60" autocomplete="off" placeholder="pl. Tej"></label>
+            <datalist id="phSubjects"></datalist>
+          </div>
+          <div class="controls">
+            <label class="field"><span>Kezdete</span><input type="date" id="phStart"></label>
+            <label class="field"><span>Vége (üresen: folyamatban)</span><input type="date" id="phEnd"></label>
+          </div>
+          <label class="field"><span>Megjegyzés</span><textarea id="phNotes" rows="2" maxlength="500" placeholder="pl. dr. X javaslatára, 2 hét"></textarea></label>
+          <p class="alert" id="phError" hidden></p>
+          <div class="actions"><button type="submit" class="btn primary">Mentés</button><button type="button" class="btn" id="phCancel">Mégsem</button></div>
+        </form>
+        <p class="hint">Kezelésnél (pl. „H. pylori eradikáció”) a riport elkülöníti az ez alatti tüneteket; kezelés alatt eliminációt, visszavezetést ne kezdjetek, mert nem lesz értékelhető. Allergénnév (pl. „Tej”) esetén a szakasz alatt jelzi, ha mégis került olyan étel, ami tartalmazza vagy nyomokban tartalmazza. Az összevetés az előtte lévő, ugyanolyan hosszú időszakkal történik.</p>
+      </div>
+      <div class="card">
         <div class="controls">
           <label class="field"><span>Időszak</span>
             <select id="period"><option value="7">Utolsó 7 nap</option><option value="14" selected>Utolsó 14 nap</option><option value="30">Utolsó 30 nap</option><option value="0">Az egész napló</option></select>
@@ -98,37 +129,6 @@
       <div class="card">
         <h2>Gyakori tünetek</h2>
         <div class="tagcount" id="tagCount"></div>
-      </div>
-      <div class="card">
-        <h2>Szakaszok: elimináció, visszavezetés, kezelés</h2>
-        <ul class="phases" id="phaseList"></ul>
-        <button type="button" class="btn" id="phaseAdd">+ Új szakasz</button>
-        <form class="phase-form" id="phaseForm" hidden>
-          <div class="controls">
-            <label class="field"><span>Típus</span>
-              <select id="phKind"><option value="elim">Elimináció (elhagyás)</option><option value="reintro">Visszavezetés</option><option value="treat">Kezelés (pl. antibiotikum)</option></select>
-            </label>
-            <label class="field"><span>Mit</span><input type="text" id="phSubject" list="phSubjects" maxlength="60" autocomplete="off" placeholder="pl. Tej"></label>
-            <datalist id="phSubjects"></datalist>
-          </div>
-          <div class="controls">
-            <label class="field"><span>Kezdete</span><input type="date" id="phStart"></label>
-            <label class="field"><span>Vége (üresen: folyamatban)</span><input type="date" id="phEnd"></label>
-          </div>
-          <label class="field"><span>Megjegyzés</span><textarea id="phNotes" rows="2" maxlength="500" placeholder="pl. dr. X javaslatára, 2 hét"></textarea></label>
-          <p class="alert" id="phError" hidden></p>
-          <div class="actions"><button type="submit" class="btn primary">Mentés</button><button type="button" class="btn" id="phCancel">Mégsem</button></div>
-        </form>
-        <p class="hint">Kezelésnél (pl. „H. pylori eradikáció”) a riport elkülöníti az ez alatti tüneteket; kezelés alatt eliminációt, visszavezetést ne kezdjetek, mert nem lesz értékelhető. Allergénnév (pl. „Tej”) esetén a szakasz alatt jelzi, ha mégis került olyan étel, ami tartalmazza vagy nyomokban tartalmazza. Az összevetés az előtte lévő, ugyanolyan hosszú időszakkal történik.</p>
-      </div>
-      <div class="card">
-        <h2>Átadás az orvosnak</h2>
-        <div class="actions">
-          <a class="btn primary" href="#riport">Riport megnyitása</a>
-          <button type="button" class="btn" id="btnCopy">Összesítő másolása szövegként</button>
-        </div>
-        <textarea id="copyFallback" readonly hidden aria-label="Másolható összesítő"></textarea>
-        <p class="note-box">Ez gyakorisági kimutatás, nem diagnózis. Étel vagy ételcsoport elhagyásáról az allergológussal / gasztroenterológussal egyeztessetek előbb: a korai kihagyás elronthatja a vizsgálati eredményeket.</p>
       </div>
       <div class="card">
         <h2>Adatok mentése</h2>
