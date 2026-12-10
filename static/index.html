@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Étkezés- és tünetnapló</title>
 <link rel="stylesheet" href="/static/css/app.css">
+<script src="/static/js/theme.js"></script>
 </head>
 <body>
 <div class="wrap" id="app">
@@ -19,6 +20,7 @@
           <button type="button" class="link" id="profRename">Átnevezés</button>
           <button type="button" class="link" id="profNew">+ Új profil</button>
           <button type="button" class="link danger" id="profDel" hidden>Törlés</button>
+          <select id="themeSel" class="theme-sel" aria-label="Téma"><option value="">Téma: automatikus</option><option value="light">Téma: világos</option><option value="dark">Téma: sötét</option></select>
         </div>
         <form class="prof-row" id="profForm" hidden>
           <input type="text" id="profName" maxlength="40" autocomplete="off" aria-label="Profil neve" placeholder="Becenév">

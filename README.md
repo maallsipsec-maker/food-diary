@@ -8,6 +8,7 @@ Python szerver (csak standard könyvtár) + statikus felület, SQLite adatbázis
 server.py                 HTTP szerver, API, belépés, megosztó linkek, SQLite
 static/index.html         az oldal HTML váza
 static/css/app.css        stílusok (világos/sötét téma, nyomtatás)
+static/js/theme.js        témaválasztó (automatikus/világos/sötét, böngészőnként megjegyezve)
 static/js/main.js         belépési pont: nézetváltás, vezérlők, frissítés
 static/js/model.js        konstansok, állapot, tünet–étkezés kapcsolat, összesítő számítás
 static/js/data.js         API-hívások, betöltés

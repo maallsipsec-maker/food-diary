@@ -53,6 +53,7 @@ button,input,select,textarea{font:inherit; color:inherit}
 .prof-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; min-width:0}
 .prof-row select,.prof-row input[type=text]{width:200px; max-width:100%}
 .prof-row .btn{padding:9px 14px}
+.prof-row select.theme-sel{width:auto; color:var(--muted)}
 .sos{border:1px solid var(--sym); background:var(--sym-soft); color:var(--ink); border-radius:10px; padding:10px 12px; font-size:14px}
 .sos b{color:var(--sym)}
 
