@@ -1,6 +1,7 @@
 // Riport nézet (#riport és a megosztó link): nyomtatható, orvosnak szánt dokumentum.
 import {$,h,fmtDay,fmtTime,fmtDate,fmtStamp,todayStr} from './util.js';
-import {S,SEV,BRISTOL,showTags,phaseLabel,phaseStats,mealById,delayText,relText,priorMeals,summaryData,topTags} from './model.js';
+import {S,SEV,BRISTOL,showTags,phaseLabel,phaseStats,mealById,delayText,relText,priorMeals,summaryData,topTags,hasTreat} from './model.js';
+import {pct,ratio,FLAG} from './summary.js';
 
 function rtable(heads,rows,num,cls){
   num=num||[];
@@ -29,6 +30,7 @@ function logDesc(e){
       e.brand?h('div',{class:'sm'},'Termék, összetevők: '+e.brand):null,
       (e.amount||e.prep)?h('div',{class:'sm'},'Mennyiség, elkészítés: '+[e.amount,e.prep].filter(Boolean).join(', ')):null,
       al?h('div',{class:'sm'},'Allergének: '+al):null,
+      e.source?h('div',{class:'sm'},'Eredet: '+e.source):null,
       tg?h('div',{class:'sm'},'Egyéb tényezők: '+tg):null,
       tr?h('div',{class:'sm'},'Nyomokban: '+tr):null,
       e.notes?h('div',{class:'sm'},'Megjegyzés: '+e.notes):null];
@@ -55,7 +57,8 @@ function header(d){
         h('div',null,h('dt',null,'Időszak'),h('dd',null,range+(S.period?' (utolsó '+S.period+' nap)':' (teljes napló)'))),
         h('div',null,h('dt',null,'Készült'),h('dd',null,fmtDate(new Date()))),
         h('div',null,h('dt',null,'Összefüggés időablaka'),h('dd',null,S.win+' óra az evés után')))),
-    h('dl',{class:'rep-stats'},[['Naplózott nap',d.days],['Tünetes nap',d.symDays],['Étkezés',d.meals.length],['Tünet',d.syms.length]]
+    h('dl',{class:'rep-stats'},[['Naplózott nap',d.days],['Tünetes nap',d.symDays],['Étkezés',d.meals.length],['Tünet',d.syms.length],
+      ['Átlag: tünet követte',d.meals.length?pct(d.base):'–'],...(d.skippedDays?[['Kihagyva (kezelés)',d.skippedDays+' nap']]:[])]
       .map(([k,v])=>h('div',null,h('dt',null,k),h('dd',null,v))))];
 }
 function symptomEvents(d){
@@ -112,26 +115,39 @@ export function renderReport(){
   const root=$('#repDoc'); if(!root) return;
   root.replaceChildren();
   if(!S.loaded){ root.append(h('p',null,'Betöltés…')); return; }
-  const d=summaryData();
+  const d=summaryData(), dAll=summaryData({exclTreat:false});   // dAll: listákhoz, kezelés napjaival együtt
+  const tw=$('#rExclWrap'); if(tw) tw.hidden=!hasTreat();
   root.append(...header(d));
   const phases=phaseSection(); if(phases) root.append(phases);
-  root.append(symptomEvents(d));
+  root.append(symptomEvents(dAll));
+  if(d.skippedDays) root.append(h('p',{class:'sm'},'Az alábbi táblákból kimaradt '+d.skippedDays
+    +' kezelés alatti nap: ilyenkor a tünetet a betegség vagy a gyógyszer is okozhatja. A tünet-események és a teljes napló ezeket is tartalmazza.'));
+  const baseNote=h('p',{class:'sm'},'Átlag: az összes étkezés '+pct(d.base)+'-át követte tünet. „'+FLAG+'”: legalább 5 eset, '
+    +'és a kis esetszám bizonytalanságával együtt is (95%-os alsó határ) az átlag fölött van. Feltevés, nem bizonyíték: '
+    +'sok tételt hasonlít össze, az összetevők együtt járnak (pl. glutén, tej, tojás), és az időablak a napszakot is méri. '
+    +'Ellenőrizni elhagyással és visszavezetéssel lehet.');
+  const row=x=>[x.control?h('i',null,x.name):x.name,ratio(x),x.flag?FLAG:''];
   root.append(sec('Allergének és tünetek',d.algList.length
-    ?rtable(['Allergén','Tartalmazta','Tünet követte'],d.algList.map(a=>[a.name,a.n+'×',a.hit+'×']),[1,2])
+    ?rtable(['Allergén','Tünet / összes',''],[...d.algList,...(d.algControl?[d.algControl]:[])].map(row),[1])
     :h('p',null,'Egyetlen étkezésnél sincs allergén megjelölve.'),
-    h('p',{class:'sm'},'Csak a „tartalmazza” jelölés számít, a nyomokban jelölt allergén nem.')));
+    h('p',{class:'sm'},'Csak a „tartalmazza” jelölés számít, a nyomokban jelölt allergén nem.'),baseNote));
+  if(d.sourceList.length){
+    root.append(sec('Az étel eredete',
+      rtable(['Eredet','Tünet / összes',''],d.sourceList.map(row),[1])));
+  }
   if(d.trigList.length){
     root.append(sec('Egyéb kiváltó tényezők (FODMAP, hisztamin, zsír)',
-      rtable(['Tényező','Előfordult','Tünet követte'],d.trigList.map(x=>[x.name,x.n+'×',x.hit+'×']),[1,2])));
+      rtable(['Tényező','Tünet / összes',''],d.trigList.map(row),[1])));
   }
   root.append(sec('Ételek és tünetek',d.foodList.length
-    ?rtable(['Étel','Elfogyasztva','Tünet követte'],d.foodList.map(f=>{
-      const top=topTags(f);
-      return [[f.name,top?h('div',{class:'sm'},top):null],f.n+'×',f.hit+'×'];
-    }),[1,2])
+    ?rtable(['Étel','Tünet / összes',''],d.foodList.map(f=>{
+      const top=topTags(f), r=row(f);
+      r[0]=[f.name,top?h('div',{class:'sm'},top):null];
+      return r;
+    }),[1])
     :h('p',null,'Ebben az időszakban nincs étkezés a naplóban.')));
-  const stool=stoolSection(d); if(stool) root.append(stool);
-  root.append(fullLog(d));
+  const stool=stoolSection(dAll); if(stool) root.append(stool);
+  root.append(fullLog(dAll));
   root.append(h('p',{class:'rep-note'},'Gyakorisági összesítés a szülők naplója alapján, nem diagnózis. '
     +'Ha egy tünetnél meg van jelölve, melyik étkezés után jött, csak az az étkezés számít hozzá tartozónak; '
     +'ha nincs, minden étkezés, amely a megadott időablakon belül előtte volt.'));

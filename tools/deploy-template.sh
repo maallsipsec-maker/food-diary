@@ -1,7 +1,8 @@
 # Sablon a tools/build-deploy.sh-hoz; önmagában nem futtatható.
 #--HEAD--
 #!/bin/sh
-# Étkezés- és tünetnapló frissítése (refaktorált verzió). Rootként a CT-ben: sh naplo-deploy.sh
+# Étkezés- és tünetnapló frissítése. Rootként a CT-ben: sh naplo-deploy.sh
+# Induláskor a régi „bolti, kész” elkészítésű bejegyzéseknél az eredetet „Kényelmi étel”-re állítja.
 # Az adatbázist (/var/lib/naplo) és az /etc/naplo.env tartalmát nem módosítja (az env jogosultságát 600-ra állítja); előtte mentést készít.
 set -eu
 OPT=${OPT:-/opt/naplo}
@@ -45,7 +46,7 @@ cp -r "$TMP/static" "$OPT/static"
 chmod -R a+rX "$OPT/static"
 
 echo "5/5 Újraindítás..."
-systemctl restart naplo
+systemctl restart naplo || true   # a hibát az is-active ellenőrzés kezeli, ne álljon le a visszaállítás előtt
 sleep 3
 if systemctl is-active --quiet naplo; then
   echo "KÉSZ: a szolgáltatás fut. Böngészőben Ctrl+F5."

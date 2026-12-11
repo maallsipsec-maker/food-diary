@@ -39,6 +39,10 @@ export function renderPhases(){
   list.replaceChildren(...(S.phases.length?S.phases.map(phaseItem):[h('li',{class:'hint'},'Még nincs szakasz. Ha az orvos elhagyást, visszavezetést vagy kezelést kér, itt jelöljétek, és a riport összeveti a tüneteket az előtte lévő időszakkal.')]));
   $('#phaseForm').hidden=editing===null;
   $('#phaseAdd').hidden=editing!==null||!S.canWrite;
+  const g=$('#gPhases');
+  if(g){ const on=S.phases.filter(ph=>!ph.end||ph.end>=todayStr());
+    g.textContent=!S.phases.length?'nincs':on.length?'folyamatban: '+on.map(phaseLabel).join(', '):S.phases.length+' lezárt'; }
+  if(editing!==null){ const f=$('#phaseForm').closest('details'); if(f) f.open=true; }
 }
 
 function openForm(ph){

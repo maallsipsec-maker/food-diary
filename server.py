@@ -42,6 +42,7 @@ ALLERGENS = ("Glutén", "Rákfélék", "Tojás", "Hal", "Földimogyoró", "Szój
              "Zeller", "Mustár", "Szezámmag", "Szulfit", "Csillagfürt", "Puhatestűek")
 TRIGGERS = ("Hagyma / fokhagyma", "Magas hisztamin / hosszú főzés", "Zsíros / olajban sült",
             "Tejföl / laktóz", "Cukros / édes", "Fűszeres / csípős", "Savas / paradicsomos", "Koffein / kakaó")
+SOURCES = ("Házi", "Ipari konyha / étterem", "Kényelmi étel (bolti, kész)")
 AT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 ID_RE = re.compile(r"^[0-9a-f]{16}$")
@@ -98,6 +99,7 @@ def init_db():
         c.execute("CREATE TABLE IF NOT EXISTS phases(id TEXT PRIMARY KEY, profile TEXT NOT NULL, created INTEGER NOT NULL, "
                   "by TEXT, data TEXT NOT NULL)")
         migrate_stool(c)
+        migrate_prep(c)
         migrate_profiles(c)
 
 
@@ -119,6 +121,31 @@ def migrate_profiles(c):
     c.execute("UPDATE shares SET profile=? WHERE profile IS NULL", (pid,))
     if n:
         print("%d bejegyzés az első profilhoz rendelve" % n, flush=True)
+
+
+OLD_PREP = "bolti, kész"   # megszűnt elkészítési mód: helyette az eredet "Kényelmi étel (bolti, kész)"
+
+
+def prep_to_source(d):
+    """A régi "bolti, kész" elkészítést átteszi az eredetbe (ha az még nincs megadva). Igazat ad, ha változott."""
+    if d.get("type") != "meal" or d.get("prep") != OLD_PREP:
+        return False
+    d["prep"] = ""
+    if not d.get("source"):
+        d["source"] = SOURCES[2]
+    return True
+
+
+def migrate_prep(c):
+    """Induláskor: a tárolt bejegyzésekben is átírja (ismételten futtatva nem csinál semmit)."""
+    n = 0
+    for r in c.execute("SELECT id, data FROM entries").fetchall():
+        d = json.loads(r["data"])
+        if prep_to_source(d):
+            c.execute("UPDATE entries SET data=? WHERE id=?", (json.dumps(d, ensure_ascii=False), r["id"]))
+            n += 1
+    if n:
+        print("Átírva: %d bejegyzés elkészítése (bolti, kész) -> eredet (kényelmi étel)" % n, file=sys.stderr, flush=True)
 
 
 def migrate_stool(c):
@@ -168,6 +195,8 @@ def clean(d):
         out["amount"] = s(d.get("amount"), 80)
         out["prep"] = s(d.get("prep"), 40)
         out["firstTime"] = bool(d.get("firstTime"))
+        out["source"] = d.get("source") if d.get("source") in SOURCES else ""
+        prep_to_source(out)
         for key, allowed in (("allergens", ALLERGENS), ("traces", ALLERGENS), ("triggers", TRIGGERS)):
             raw = d.get(key)
             out[key] = [a for a in allowed if isinstance(raw, list) and a in raw]

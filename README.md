@@ -23,14 +23,22 @@ tests/                    e2e tesztek: sh tests/run.sh
 tools/build-deploy.sh     bemásolható frissítő script előállítása
 ```
 
-Az allergén- és tényezőlista két helyen van: `static/js/model.js` és `server.py`. Ha módosul, mindkettőben kell.
+Az allergén-, tényező- és eredetlista két helyen van: `static/js/model.js` és `server.py`. Ha módosul, mindkettőben kell.
 
 
 ## Bejegyzéstípusok
 
-- Étkezés: étel, termék/összetevők, mennyiség, elkészítés, allergének, egyéb kiváltó tényezők.
+- Étkezés: étel, termék/összetevők, mennyiség, elkészítés, eredet (házi / ipari konyha, étterem / kényelmi étel), allergének, egyéb kiváltó tényezők. A régi „bolti, kész” elkészítést a szerver induláskor (és importkor) „Kényelmi étel” eredetre írja át.
 - Tünet: tünetcímkék, erősség, melyik étkezés után, tartam, teendő.
 - Széklet: Bristol-skála (1–7). Csak a kóros állag (1–2, 5–7) számít tünetnek az összesítőben; a riportban külön rész mutatja az eloszlást.
+
+## Összesítő
+
+A táblák „tünet követte / összes” formában mutatják az étkezéseket (pl. `4 / 6`), mellettük az összes étkezés átlagával. „Érdemes figyelni” címkét csak az kap, ami legalább 5 esetből, a 95%-os Wilson-féle alsó határral is az átlag fölött van; az 5-nél ritkább tételek halványan, alul látszanak. Ez feltevés, nem bizonyíték: sok tételt hasonlít össze, az összetevők együtt járnak, és az időablak a napszakot is méri.
+
+Ha egy tünetet olyan étkezéshez kötöttek, amely a tünet után volt, az nem számít okként; az ilyen tünet az időablak szerint számít.
+
+Kezelési szakasz napjai alapból kimaradnak a táblákból (kapcsoló az összesítőben és a riportban); a riport tünet-eseményei és teljes naplója ezeket is tartalmazza. A kártyák össze vannak csukva, a fejlécük egy soros összefoglalót mutat; a nyitott állapotot a böngésző megjegyzi.
 
 ## Szakaszok: elimináció, visszavezetés, kezelés
 

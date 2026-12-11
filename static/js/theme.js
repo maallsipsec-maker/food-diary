@@ -7,20 +7,27 @@
     if(t==='light'||t==='dark') document.documentElement.setAttribute('data-theme',t);
     else document.documentElement.removeAttribute('data-theme');
   }
+  // ikonos választó: a kiválasztott gomb aria-pressed="true"
+  function mark(t){
+    var g=document.getElementById('themeSel'); if(!g) return;
+    var bs=g.querySelectorAll('button[data-t]');
+    for(var i=0;i<bs.length;i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-t')===t ? 'true' : 'false');
+  }
   apply(get());
   document.addEventListener('DOMContentLoaded',function(){
-    var sel=document.getElementById('themeSel');
-    if(!sel) return;
-    sel.value=get();
-    sel.addEventListener('change',function(){
-      try{ if(sel.value) localStorage.setItem(KEY,sel.value); else localStorage.removeItem(KEY); }catch(_){}
-      apply(sel.value);
+    var g=document.getElementById('themeSel');
+    if(!g) return;
+    mark(get());
+    g.addEventListener('click',function(e){
+      var b=e.target.closest('button[data-t]'); if(!b) return;
+      var t=b.getAttribute('data-t');
+      try{ if(t) localStorage.setItem(KEY,t); else localStorage.removeItem(KEY); }catch(_){}
+      apply(t); mark(t);
     });
   });
   // másik fülön átállítva itt is kövesse
   window.addEventListener('storage',function(e){
     if(e.key!==KEY) return;
-    apply(e.newValue||'');
-    var sel=document.getElementById('themeSel'); if(sel) sel.value=e.newValue||'';
+    apply(e.newValue||''); mark(e.newValue||'');
   });
 })();

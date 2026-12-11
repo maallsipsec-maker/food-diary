@@ -1,5 +1,6 @@
 import json, os, tempfile, shutil, subprocess, sys, time, urllib.request, datetime as dt
 from playwright.sync_api import sync_playwright
+from kozos import OPEN_FOLDS
 
 T = tempfile.mkdtemp(prefix="naplo-test-")
 PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -35,6 +36,7 @@ try:
     with sync_playwright() as p:
         br = p.chromium.launch()
         pg = br.new_page(viewport={"width": 1000, "height": 900})
+        pg.add_init_script(OPEN_FOLDS)   # az összesítő kártyái nyitva
         pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         pg.on("pageerror", lambda x: errors.append(str(x)))
         pg.goto(B + "/#osszesito")
@@ -46,7 +48,9 @@ try:
         doc = pg.inner_text("#repDoc")
         for needle in ["Riport · Bori", "Tünet-események", "Csalánkiütés, Fejfájás", "Allergén: Tej · Nyomokban: Földimogyoró",
                        "Allergének és tünetek", "Ételek és tünetek", "Teljes napló", "Termék, összetevők: Danone natúr",
-                       "Mennyiség, elkészítés: 3 evőkanál, bolti, kész", "orvost hívtak · arc nem dagadt", "nem diagnózis"]:
+                       # a régi „bolti, kész” elkészítésből eredet lett
+                       "Mennyiség, elkészítés: 3 evőkanál", "Eredet: Kényelmi étel (bolti, kész)",
+                       "orvost hívtak · arc nem dagadt", "nem diagnózis"]:
             assert needle in doc, needle
         # fő UI elrejtve a riportnál, időszakváltás működik
         assert not pg.locator("#mainHead").is_visible() and not pg.locator("#mainNav").is_visible()
@@ -56,7 +60,7 @@ try:
         pg.select_option("#rPeriod", "14")
         # tej: Joghurt (megjelölt tünet követi) + Tojásrántotta (jelöletlen tünet 90 perccel később, 2 órás ablakon belül) = 2/2
         tej = pg.locator("#repDoc .rep-sec:has(h2:text('Allergének és tünetek')) tr:has-text('Tej')").inner_text().split()
-        assert tej[-2:] == ["2×", "2×"], tej
+        assert tej[-3:] == ["2", "/", "2"], tej   # tünet követte / összes
         assert not pg.evaluate("document.documentElement.scrollWidth > window.innerWidth")
         # nyomtatási nézet
         pg.emulate_media(media="print")

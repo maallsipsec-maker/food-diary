@@ -46,6 +46,17 @@ function wire(){
       for(const other of ids) $(other).value=String(S[key]);
       renderSummary(); renderReport();
     });
+  // Kezelés alatti napok kihagyása: a két kapcsoló együtt mozog
+  for(const id of ['#exclTreat','#rExclTreat']) $(id).addEventListener('change',e=>{
+    S.exclTreat=e.target.checked; $('#exclTreat').checked=$('#rExclTreat').checked=S.exclTreat;
+    renderSummary(); renderReport();
+  });
+  // Összecsukható kártyák: a nyitott/csukott állapotot böngészőnként megjegyzi
+  for(const el of document.querySelectorAll('details.fold')){
+    const k='fold:'+el.dataset.fold;
+    try{ if(localStorage.getItem(k)==='1') el.open=true; }catch(_){}
+    el.addEventListener('toggle',()=>{ try{ localStorage.setItem(k,el.open?'1':'0'); }catch(_){} });
+  }
   $('#btnPrint').addEventListener('click',printReport);
   if(SHARE){ $('#btnShare').hidden=true; $('#rBack').hidden=true; }
   else $('#btnShare').addEventListener('click',toggleShare);

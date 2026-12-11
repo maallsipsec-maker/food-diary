@@ -14,9 +14,21 @@ export const SEV={1:'Enyhe',2:'Közepes',3:'Erős'};
 export const BRISTOL={1:'Bristol 1 (kemény bogyók)',2:'Bristol 2 (rögös)',3:'Bristol 3 (repedezett)',4:'Bristol 4 (normál)',
   5:'Bristol 5 (puha darabok)',6:'Bristol 6 (pépes)',7:'Bristol 7 (folyékony)'};
 export const bristolAbnormal=b=>!!b&&(b<=2||b>=5);
-// A server.py-ban ugyanez a két lista van: ha itt módosul, ott is kell.
+// A server.py-ban ugyanez a három lista van (ALLERGENS, TRIGGERS, SOURCES): ha itt módosul, ott is kell.
 export const ALLERGENS=['Glutén','Rákfélék','Tojás','Hal','Földimogyoró','Szója','Tej','Diófélék','Zeller','Mustár','Szezámmag','Szulfit','Csillagfürt','Puhatestűek'];
 export const TRIGGERS=['Hagyma / fokhagyma','Magas hisztamin / hosszú főzés','Zsíros / olajban sült','Tejföl / laktóz','Cukros / édes','Fűszeres / csípős','Savas / paradicsomos','Koffein / kakaó'];
+// Az étel eredete (egy választható). Menzán, étteremben az összetevők gyakran ismeretlenek.
+export const SOURCES=['Házi','Ipari konyha / étterem','Kényelmi étel (bolti, kész)'];
+export const NO_SOURCE='Nincs megadva';
+// Ennyi előfordulás alatt semmit nem emel ki (egy-két eset véletlen is lehet).
+export const MIN_N=5;
+// Wilson-féle 95%-os alsó határ: a hit/n arány legkisebb még valószínű értéke.
+// Kevés esetnél ez jóval az arány alatt van, így a kis minta magától óvatosabb lesz.
+export function wilsonLow(hit,n,z=1.96){
+  if(!n) return 0;
+  const p=hit/n, z2=z*z;
+  return (p+z2/(2*n)-z*Math.sqrt(p*(1-p)/n+z2/(4*n*n)))/(1+z2/n);
+}
 
 // Megosztó link token (/r/<token>), ha az oldalt így nyitották meg; különben ''.
 export const SHARE=(location.pathname.match(/^\/r\/([A-Za-z0-9_-]{43})$/)||[])[1]||'';
@@ -28,6 +40,7 @@ export const S={
   allPhases:[], phases:[],                                   // eliminációs/visszavezetési szakaszok (összes / a profilé)
   tab:'naplo', filter:'all',                     // nézet, napló szűrő
   period:14, win:6,                              // összesítő: időszak (nap, 0 = mind), időablak (óra)
+  exclTreat:true,                                // kezelési szakasz napjai kimaradnak az összesítő számításaiból
   editing:null, mode:'meal', saving:false, relTouched:false, pendingDelete:null,   // űrlap, törlés
 };
 
@@ -42,6 +55,8 @@ export const showTags=s=>s.type==='stool'?[BRISTOL[s.bristol]||'']:symTags(s);
 // Tünetnek számít-e: minden tünet, és a kóros széklet
 export const isSymptom=e=>e.type==='symptom'||(e.type==='stool'&&bristolAbnormal(e.bristol));
 export const mealById=id=>S.entries.find(e=>e.id===id&&e.type==='meal');
+// A tünethez megjelölt étkezés, de csak ha létezik és nem a tünet után volt (az ilyen jelölés elírás, nem ok).
+export const validLink=s=>{ const m=s.mealId?mealById(s.mealId):null; return m&&m.at<=s.at?m:null; };
 
 // Percben: a megjelölt étkezés aktuális idejéből számol (utólagos javítás után is helyes);
 // ha az étkezést törölték, a mentéskor eltárolt értéket használja.
@@ -70,15 +85,24 @@ export function priorMeals(s,excludeId){
 }
 
 /* ---------- összesítő számítás ---------- */
-// Egy étkezéshez tartozó tünet: ha a tünetnél van (létező) megjelölt étkezés, csak az;
+// Egy étkezéshez tartozó tünet: ha a tünetnél van érvényes (létező, nem későbbi) megjelölt étkezés, csak az;
 // ha nincs, minden tünet, ami az étkezés után S.win órán belül jött.
-export function summaryData(){
+// Minden sorhoz arányt is számol (hit/n), és összeveti az összes étkezés átlagával (base):
+// csak az számít gyanúsnak, ami gyakrabban jár tünettel, mint egy átlagos étkezés.
+// opt.exclTreat: felülírja S.exclTreat-et (a riport listáihoz a teljes időszak kell, kihagyás nélkül).
+export function summaryData(opt={}){
+  const excl=opt.exclTreat??S.exclTreat;
   const cutoff=S.period?Date.now()-S.period*864e5:0;
-  const es=S.entries.filter(e=>new Date(e.at).getTime()>=cutoff);
+  const inPeriod=S.entries.filter(e=>new Date(e.at).getTime()>=cutoff);
+  // Kezelés (pl. antibiotikum) alatt a tünetet a betegség vagy a gyógyszer is okozhatja: az ételek elemzéséből kimarad
+  const skipped=excl?new Set(inPeriod.map(e=>e.at.slice(0,10)).filter(inTreat)):new Set();
+  const es=inPeriod.filter(e=>!skipped.has(e.at.slice(0,10)));
   const meals=es.filter(e=>e.type==='meal'), syms=es.filter(isSymptom);
   const stools=es.filter(e=>e.type==='stool');
   const winMs=S.win*36e5;
-  const foods=new Map(), algs=new Map(), trigs=new Map();
+  const foods=new Map(), algs=new Map(), trigs=new Map(), sources=new Map();
+  const noAlg={name:'Nincs megjelölt allergén',n:0,hit:0,control:true};
+  let hitMeals=0;
   const count=(map,name,hit)=>{ let x=map.get(name); if(!x){ x={name,n:0,hit:0}; map.set(name,x); } x.n++; if(hit) x.hit++; };
   for(const m of meals){
     const key=m.food.trim().toLowerCase();
@@ -87,22 +111,34 @@ export function summaryData(){
     f.n++;
     const mt=new Date(m.at).getTime();
     const linked=syms.filter(s=>{
-      if(s.mealId&&mealById(s.mealId)) return s.mealId===m.id;
+      const lm=validLink(s);
+      if(lm) return lm.id===m.id;
       const st=new Date(s.at).getTime();
       return st>=mt&&st-mt<=winMs;
     });
-    for(const a of (m.allergens||[])) count(algs,a,linked.length);
-    for(const tr of (m.triggers||[])) count(trigs,tr,linked.length);
+    const hit=linked.length>0;
+    if(hit) hitMeals++;
+    if(!(m.allergens||[]).length){ noAlg.n++; if(hit) noAlg.hit++; }
+    for(const a of (m.allergens||[])) count(algs,a,hit);
+    for(const tr of (m.triggers||[])) count(trigs,tr,hit);
+    count(sources,m.source||NO_SOURCE,hit);
     if(linked.length){ f.hit++; for(const s of linked) for(const t of symTags(s)) f.tags.set(t,(f.tags.get(t)||0)+1); }
   }
-  const byHit=(a,b)=>b.hit-a.hit||b.n-a.n||a.name.localeCompare(b.name,'hu');
+  const base=meals.length?hitMeals/meals.length:0;
+  // flag („érdemes figyelni”): legalább MIN_N eset, és a bizonytalansággal együtt is az átlag fölött van
+  // (a Wilson-alsóhatár nagyobb az átlagnál). Ez feltevés, nem bizonyíték: sok tételt vet össze,
+  // az összetevők együtt járnak, és az időablak a napszakot is méri.
+  const rated=x=>{ x.rate=x.n?x.hit/x.n:0; x.lo=wilsonLow(x.hit,x.n); x.few=x.n<MIN_N; x.flag=!x.few&&x.lo>base; return x; };
+  // Sorrend: előbb a legalább MIN_N esetes tételek az alsó határ szerint, utána a ritkák (1/1, 2/2) darabszám szerint
+  const byHit=(a,b)=>((b.n>=MIN_N)-(a.n>=MIN_N))||(a.n>=MIN_N?b.lo-a.lo:b.n-a.n)||b.n-a.n||a.name.localeCompare(b.name,'hu');
+  const list=map=>[...map.values()].map(rated).sort(byHit);
   const tagMap=new Map();
   for(const s of syms) for(const t of symTags(s)) tagMap.set(t,(tagMap.get(t)||0)+1);
   const bristolDist=[1,2,3,4,5,6,7].map(b=>stools.filter(s=>s.bristol===b).length);
-  return {es,meals,syms,stools,bristolDist,
-    foodList:[...foods.values()].sort(byHit),
-    algList:[...algs.values()].sort(byHit),
-    trigList:[...trigs.values()].sort(byHit),
+  return {es,meals,syms,stools,bristolDist,base,hitMeals,skippedDays:skipped.size,excl,
+    foodList:list(foods), algList:list(algs), trigList:list(trigs),
+    sourceList:list(sources).map(x=>{ if(x.name===NO_SOURCE) x.control=true; return x; }),
+    algControl:noAlg.n?rated(noAlg):null,
     tagList:[...tagMap.entries()].sort((a,b)=>b[1]-a[1]),
     days:new Set(es.map(e=>e.at.slice(0,10))).size,
     symDays:new Set(syms.map(e=>e.at.slice(0,10))).size};
@@ -120,6 +156,9 @@ const dayDiff=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e
 // hányadik napja (1-től) a szakasznak az adott nap
 export const phaseDay=(ph,key)=>dayDiff(ph.start,key)+1;
 export const phasesOn=key=>S.phases.filter(ph=>ph.start<=key&&key<=phaseEnd(ph));
+export const hasTreat=()=>S.phases.some(ph=>ph.kind==='treat');
+// Az adott nap (YYYY-MM-DD) kezelési szakaszba esik-e
+export function inTreat(key){ return S.phases.some(ph=>ph.kind==='treat'&&ph.start<=key&&key<=phaseEnd(ph)); }
 
 function windowStats(from,to){
   const es=S.entries.filter(e=>{ const k=e.at.slice(0,10); return k>=from&&k<=to; });
@@ -132,8 +171,9 @@ export function phaseStats(ph){
   const end=phaseEnd(ph), days=dayDiff(ph.start,end)+1;
   const during=windowStats(ph.start,end), before=windowStats(addDays(ph.start,-days),addDays(ph.start,-1));
   const subj=ph.subject.trim().toLowerCase();
+  // allergén/nyomokban pontos egyezéssel; ételnév és összetevők szövegrészlettel (pl. „halszósz”)
   const hits=m=>(m.allergens||[]).some(a=>a.toLowerCase()===subj)||(m.traces||[]).some(a=>a.toLowerCase()===subj)
-    ||m.food.toLowerCase().includes(subj);
+    ||m.food.toLowerCase().includes(subj)||(m.brand||'').toLowerCase().includes(subj);
   const exposures=S.entries.filter(e=>e.type==='meal'&&e.at.slice(0,10)>=ph.start&&e.at.slice(0,10)<=end&&hits(e))
     .sort((a,b)=>a.at.localeCompare(b.at));
   return {days,during,before,exposures,ongoing:!ph.end||ph.end>=todayStr()};

@@ -1,5 +1,6 @@
 import json, os, sqlite3, subprocess, sys, tempfile, time, urllib.request, urllib.error, datetime as dt
 from playwright.sync_api import sync_playwright
+from kozos import OPEN_FOLDS
 
 PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = tempfile.mkdtemp(prefix="naplo-test-")
@@ -68,6 +69,7 @@ try:
     with sync_playwright() as p:
         br = p.chromium.launch()
         pg = br.new_page(viewport={"width": 400, "height": 900})
+        pg.add_init_script(OPEN_FOLDS)   # az összesítő kártyái nyitva
         pg.on("console", lambda x: errors.append(x.text) if x.type == "error" else None)
         pg.on("pageerror", lambda x: errors.append(str(x)))
         # összesítő: a normál (4) nem tünet, a kóros (6) igen, és az időablakban a Joghurthoz tartozik
@@ -75,7 +77,7 @@ try:
         stats = dict(zip(pg.locator("#stats dt").all_text_contents(), pg.locator("#stats dd").all_text_contents()))
         assert stats["Tünet"] == "1" and stats["Tünetes nap"] == "1", stats
         jog = pg.locator("#foodTable .frow:has-text('Joghurt')").inner_text()
-        assert jog.split()[-1] == "1×" and "Bristol 6" in jog, jog
+        assert jog.split()[-3:] == ["1", "/", "1"] and "Bristol 6" in jog, jog   # tünet követte / összes
         assert "Bristol 6" in pg.inner_text("#tagCount") and "Bristol 4" not in pg.inner_text("#tagCount")
         # napló: külön bejegyzés, külön szűrő, három gomb egy sorban elfér
         pg.goto(B + "/#naplo"); pg.reload(); pg.wait_for_selector(".entry.stool")

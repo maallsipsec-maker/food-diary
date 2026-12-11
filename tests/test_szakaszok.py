@@ -1,5 +1,6 @@
 import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error, datetime as dt
 from playwright.sync_api import sync_playwright
+from kozos import OPEN_FOLDS
 
 PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = tempfile.mkdtemp(prefix="naplo-test-")
@@ -55,6 +56,7 @@ try:
     with sync_playwright() as p:
         br = p.chromium.launch()
         pg = br.new_page(viewport={"width": 400, "height": 900})
+        pg.add_init_script(OPEN_FOLDS)   # az összesítő kártyái nyitva
         pg.on("console", lambda x: errors.append(x.text) if x.type == "error" else None)
         pg.on("pageerror", lambda x: errors.append(str(x)))
         # felület: új szakasz az Összesítőn

@@ -5,11 +5,12 @@ import {api,load} from './data.js';
 import {openSheet} from './form.js';
 
 function mealBody(e){
-  const hasBadges=(e.allergens||[]).length||(e.traces||[]).length||(e.triggers||[]).length;
+  const hasBadges=(e.allergens||[]).length||(e.traces||[]).length||(e.triggers||[]).length||!!e.source;
   return h('div',{class:'body'},
     h('div',{class:'title'},e.food,e.firstTime?h('span',{class:'badge'},'első alkalom'):null),
     e.brand?h('div',{class:'sub'},e.brand):null,
     hasBadges?h('div',{class:'algs'},
+      e.source?h('span',{class:'alg src'},e.source):null,
       (e.allergens||[]).map(a=>h('span',{class:'alg'},a)),
       (e.triggers||[]).map(tr=>h('span',{class:'alg trig'},tr)),
       (e.traces||[]).map(a=>h('span',{class:'alg trace'},a+' (nyomokban)'))):null,

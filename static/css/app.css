@@ -53,7 +53,12 @@ button,input,select,textarea{font:inherit; color:inherit}
 .prof-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; min-width:0}
 .prof-row select,.prof-row input[type=text]{width:200px; max-width:100%}
 .prof-row .btn{padding:9px 14px}
-.prof-row select.theme-sel{width:auto; color:var(--muted)}
+.title-row{display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap}
+.theme-sel{display:inline-flex; border:1px solid var(--line); border-radius:999px; padding:2px; gap:2px; background:var(--surface)}
+.theme-sel button{width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; border:0; border-radius:999px; background:transparent; color:var(--muted); cursor:pointer; padding:0}
+.theme-sel button:hover{color:var(--ink)}
+.theme-sel button[aria-pressed="true"]{background:var(--accent-soft); color:var(--accent)}
+.theme-sel .t-a{font-weight:700; font-size:14px; line-height:1}
 .sos{border:1px solid var(--sym); background:var(--sym-soft); color:var(--ink); border-radius:10px; padding:10px 12px; font-size:14px}
 .sos b{color:var(--sym)}
 
@@ -145,6 +150,7 @@ fieldset{border:0; padding:0; margin:0; min-width:0}
 .alg{border:1px solid var(--accent); color:var(--accent); border-radius:6px; padding:0 8px; font-size:13px; font-weight:500}
 .alg.trig{border-color:var(--trig); color:var(--trig)}
 .alg.trace{border-style:dashed; border-color:var(--muted); color:var(--muted)}
+.alg.src{background:var(--trig-soft); border-color:var(--trig); color:var(--trig)}
 .alert{border:1px solid var(--sym); background:var(--sym-soft); border-radius:10px; padding:10px 12px; font-weight:500}
 .sev-radios{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:6px}
 .sev-radios label{position:relative; cursor:pointer}
@@ -213,12 +219,15 @@ label.btn{cursor:pointer}
 .stats dt{font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted)}
 .stats dd{margin:0; font-family:var(--font-head); font-size:24px; font-weight:600; font-variant-numeric:tabular-nums}
 .ftable{display:flex; flex-direction:column}
-.frow{display:grid; grid-template-columns:minmax(0,1fr) 78px 78px; gap:8px; padding:10px 0; border-top:1px solid var(--line); align-items:start}
+.frow{display:grid; grid-template-columns:minmax(0,1fr) 92px; gap:8px; padding:10px 0; border-top:1px solid var(--line); align-items:start}
 .frow.head{border-top:0; padding-top:0; font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted)}
 .frow .n{font-variant-numeric:tabular-nums; text-align:right}
 .frow .n.hit{font-weight:600; color:var(--sym)}
 .frow .f{overflow-wrap:anywhere}
 .frow .f small{display:block; color:var(--muted); font-size:13px}
+.frow.ctl{color:var(--muted); font-style:italic}
+.frow.few{color:var(--muted)}
+.frow .flag{display:inline-block; margin-left:8px; border:1px solid var(--trig); color:var(--trig); border-radius:6px; padding:0 6px; font-size:12px; font-weight:500; font-style:normal; vertical-align:1px}
 .tagcount{display:flex; flex-wrap:wrap; gap:8px}
 .tagcount span{background:var(--sym-soft); color:var(--sym); border-radius:6px; padding:2px 10px; font-size:14px}
 .tagcount b{font-variant-numeric:tabular-nums}
@@ -244,3 +253,15 @@ label.btn{cursor:pointer}
   .tablewrap{overflow:visible}
 }
 @media (prefers-reduced-motion:no-preference){ .pill,.btn{transition:background-color .15s, border-color .15s} }
+
+/* Összecsukható kártyák (összesítő) */
+.fold>summary{list-style:none; cursor:pointer; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; padding-right:22px; position:relative}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:"▸"; position:absolute; right:2px; top:0; color:var(--muted); transition:transform .15s}
+.fold[open]>summary::after{transform:rotate(90deg)}
+.fold>summary h2{margin:0}
+.fold[open]>summary{margin-bottom:12px}
+.fold .gist{color:var(--muted); font-size:13px}
+.fold[open] .gist{display:none}
+.fold.more>summary{font-size:13px; font-weight:600; color:var(--muted)}
+.fold.more p{font-size:13px; color:var(--muted); margin:0}

@@ -21,22 +21,25 @@ try:
         pg.goto(B + "/")
         bg = lambda: pg.evaluate("getComputedStyle(document.body).backgroundColor")
         attr = lambda: pg.evaluate("document.documentElement.getAttribute('data-theme')")
-        assert pg.input_value("#themeSel") == "" and attr() is None
+        # ikonos gombok: a kiválasztott aria-pressed="true"
+        pressed = lambda: pg.get_attribute('#themeSel button[aria-pressed="true"]', "data-t")
+        pick = lambda t: pg.click('#themeSel button[data-t="%s"]' % t)
+        assert pressed() == "" and attr() is None
         light = bg()
-        pg.select_option("#themeSel", "dark")
-        assert attr() == "dark" and bg() != light, bg()
+        pick("dark")
+        assert attr() == "dark" and bg() != light and pressed() == "dark", bg()
         dark = bg()
         pg.reload()
-        assert attr() == "dark" and pg.input_value("#themeSel") == "dark" and bg() == dark
+        assert attr() == "dark" and pressed() == "dark" and bg() == dark
         # sötét rendszer + kézi világos: a világos nyer
         pg.emulate_media(color_scheme="dark")
-        pg.select_option("#themeSel", "light")
+        pick("light")
         assert bg() == light
         # automatikus: a rendszert követi
-        pg.select_option("#themeSel", "")
+        pick("")
         assert attr() is None and bg() == dark
         pg.reload()
-        assert pg.input_value("#themeSel") == "" and pg.evaluate("localStorage.getItem('naplo.theme')") is None
+        assert pressed() == "" and pg.evaluate("localStorage.getItem('naplo.theme')") is None
         assert not errs, errs
         br.close()
     print("ok: témaválasztó (automatikus/világos/sötét), megjegyzés újratöltés után")

@@ -1,6 +1,6 @@
 // Rögzítő/szerkesztő űrlap (alsó lap): étkezés és tünet.
 import {$,$$,h,fmtTime,fmtDelay,nowValue,toast} from './util.js';
-import {S,TAGS,ALLERGENS,TRIGGERS,mealById} from './model.js';
+import {S,TAGS,ALLERGENS,TRIGGERS,SOURCES,mealById} from './model.js';
 import {api,load} from './data.js';
 
 /* ---------- választók felépítése (egyszer, induláskor) ---------- */
@@ -16,7 +16,12 @@ function buildTags(){
 function buildAllergens(){
   for(const [box,name,list] of [['#algBox','alg',ALLERGENS],['#trigBox','trig',TRIGGERS],['#trcBox','trc',ALLERGENS]])
     $(box).append(...list.map(a=>h('label',{class:'chip'},h('input',{type:'checkbox',name,value:a}),h('span',null,a))));
+  // eredet: egy választható; a már kijelöltre újra kattintva törlődik
+  $('#srcBox').append(...SOURCES.map(v=>h('label',{class:'chip'},h('input',{type:'radio',name:'source',value:v}),h('span',null,v))));
 }
+let srcWasChecked=false;
+function onSrcDown(ev){ const i=ev.target.closest('label')?.querySelector('input'); srcWasChecked=!!(i&&i.checked); }
+function onSrcClick(ev){ if(ev.target.matches('input')&&srcWasChecked){ ev.target.checked=false; srcWasChecked=false; } }
 function refreshFoodList(){
   const names=[...new Set(S.entries.filter(e=>e.type==='meal').map(e=>e.food))].slice(0,80);
   $('#foodList').replaceChildren(...names.map(n=>h('option',{value:n})));
@@ -54,7 +59,7 @@ const setChecked=(sel,values)=>$$(sel).forEach(i=>{i.checked=(values||[]).includ
 export function openSheet(mode,entry){
   S.mode=mode; S.editing=entry?entry.id:null; S.relTouched=!!entry;
   $('#f').reset();
-  $$('#tagBox input,#algBox input,#trigBox input,#trcBox input').forEach(i=>{i.checked=false});
+  $$('#tagBox input,#algBox input,#trigBox input,#trcBox input,#srcBox input').forEach(i=>{i.checked=false});
   $('#trcBox').closest('details').open=false;
   $('#formError').hidden=true; $('#redFlag').hidden=true;
   $('#mealFields').hidden=mode!=='meal'; $('#symFields').hidden=mode!=='symptom'; $('#stoolFields').hidden=mode!=='stool';
@@ -66,6 +71,7 @@ export function openSheet(mode,entry){
     $('#fPrep').value=entry.prep||''; $('#fFirst').checked=!!entry.firstTime;
     setChecked('#algBox input',entry.allergens);
     setChecked('#trigBox input',entry.triggers);
+    setChecked('#srcBox input',[entry.source]);
     setChecked('#trcBox input',entry.traces);
     if((entry.traces||[]).length) $('#trcBox').closest('details').open=true;
   }
@@ -96,7 +102,7 @@ function readForm(at){
     if(!food) return {error:'Írd be, mit evett.'};
     return {data:{type:'meal',at,food,brand:$('#fBrand').value.trim(),amount:$('#fAmount').value.trim(),
       prep:$('#fPrep').value,firstTime:$('#fFirst').checked,
-      allergens:checked('#algBox'),triggers:checked('#trigBox'),traces:checked('#trcBox'),
+      allergens:checked('#algBox'),triggers:checked('#trigBox'),traces:checked('#trcBox'),source:checked('#srcBox')[0]||'',
       notes:$('#fNotes').value.trim()}};
   }
   if(S.mode==='stool'){
@@ -143,4 +149,6 @@ export function initForm(){
   $('#fAt').addEventListener('change',()=>{ if(S.mode==='symptom') refreshMeals(); });
   $('#fRel').addEventListener('change',()=>{ S.relTouched=true; updateDelay(); });
   $('#tagBox').addEventListener('change',updateRedFlag);
+  $('#srcBox').addEventListener('pointerdown',onSrcDown);
+  $('#srcBox').addEventListener('click',onSrcClick);
 }

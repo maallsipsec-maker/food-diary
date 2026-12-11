@@ -13,14 +13,20 @@
 <div class="wrap" id="app">
   <header class="head" id="mainHead">
     <div class="head-row">
-      <h1>Étkezés- és tünetnapló</h1>
+      <div class="title-row">
+        <h1>Étkezés- és tünetnapló</h1>
+        <div id="themeSel" class="theme-sel" role="group" aria-label="Téma">
+          <button type="button" data-t="" title="Automatikus (rendszer szerint)" aria-label="Automatikus téma" aria-pressed="true"><span aria-hidden="true" class="t-a">A</span></button>
+          <button type="button" data-t="light" title="Világos" aria-label="Világos téma" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
+          <button type="button" data-t="dark" title="Sötét" aria-label="Sötét téma" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+        </div>
+      </div>
       <div class="who-field" id="profileBox">
         <div class="prof-row">
           <select id="profSel" aria-label="Gyerek"></select>
           <button type="button" class="link" id="profRename">Átnevezés</button>
           <button type="button" class="link" id="profNew">+ Új profil</button>
           <button type="button" class="link danger" id="profDel" hidden>Törlés</button>
-          <select id="themeSel" class="theme-sel" aria-label="Téma"><option value="">Téma: automatikus</option><option value="light">Téma: világos</option><option value="dark">Téma: sötét</option></select>
         </div>
         <form class="prof-row" id="profForm" hidden>
           <input type="text" id="profName" maxlength="40" autocomplete="off" aria-label="Profil neve" placeholder="Becenév">
@@ -62,6 +68,7 @@
       <label class="field"><span>Tünet az evés után legfeljebb</span>
         <select id="rWin"><option value="2">2 órával</option><option value="6" selected>6 órával</option><option value="24">24 órával</option></select>
       </label>
+      <label class="check" id="rExclWrap" hidden><input type="checkbox" id="rExclTreat" checked> Kezelés alatti napok kihagyása</label>
       <button type="button" class="btn" id="btnShare">Megosztás linkkel</button>
       <button type="button" class="btn primary" id="btnPrint">Nyomtatás / mentés PDF-be</button>
     </div>
@@ -81,7 +88,7 @@
         <p class="note-box">Ez gyakorisági kimutatás, nem diagnózis. Étel vagy ételcsoport elhagyásáról az allergológussal / gasztroenterológussal egyeztessetek előbb: a korai kihagyás elronthatja a vizsgálati eredményeket.</p>
       </div>
       <div class="card">
-        <h2>Szakaszok: elimináció, visszavezetés, kezelés</h2>
+        <details class="fold" data-fold="phases"><summary><h2>Szakaszok: elimináció, visszavezetés, kezelés</h2><span class="gist" id="gPhases"></span></summary>
         <ul class="phases" id="phaseList"></ul>
         <button type="button" class="btn" id="phaseAdd">+ Új szakasz</button>
         <form class="phase-form" id="phaseForm" hidden>
@@ -101,6 +108,7 @@
           <div class="actions"><button type="submit" class="btn primary">Mentés</button><button type="button" class="btn" id="phCancel">Mégsem</button></div>
         </form>
         <p class="hint">Kezelésnél (pl. „H. pylori eradikáció”) a riport elkülöníti az ez alatti tüneteket; kezelés alatt eliminációt, visszavezetést ne kezdjetek, mert nem lesz értékelhető. Allergénnév (pl. „Tej”) esetén a szakasz alatt jelzi, ha mégis került olyan étel, ami tartalmazza vagy nyomokban tartalmazza. Az összevetés az előtte lévő, ugyanolyan hosszú időszakkal történik.</p>
+        </details>
       </div>
       <div class="card">
         <div class="controls">
@@ -111,35 +119,51 @@
             <select id="win"><option value="2">2 órával</option><option value="6" selected>6 órával</option><option value="24">24 órával</option></select>
           </label>
         </div>
+        <label class="check" id="exclWrap" hidden><input type="checkbox" id="exclTreat" checked> Kezelés alatti napok kihagyása a táblákból</label>
         <dl class="stats" id="stats"></dl>
+        <p class="note-box">A táblák feltevéseket adnak, nem bizonyítékot. Ellenőrizni elhagyással, majd visszavezetéssel lehet.</p>
+        <details class="fold more" data-fold="howto"><summary>Hogyan olvasd a táblákat?</summary>
+        <p>A számok: ennyiszer követte tünet / ennyiszer fordult elő. Az „Átlag” az összes étkezésé: ami ennél nem gyakoribb, az nem gyanús, akkor sem, ha sokszor előfordult. „Érdemes figyelni” csak az, ami legalább 5 esetből, a kis esetszám bizonytalanságával együtt is az átlag fölött van; a halvány sorok 5-nél kevesebb esetből vannak, ezekből nem lehet következtetni. Kiemelt tétel is lehet véletlen (sok tételt hasonlít össze), az összetevők együtt járnak (glutén, tej, tojás a péksüteményben), és az időablak a napszakot is méri. Ellenőrizni elhagyással, majd visszavezetéssel lehet: ehhez valók a Szakaszok.</p>
+        </details>
       </div>
       <div class="card">
-        <h2>Melyik étel után jelentkezett tünet?</h2>
+        <details class="fold" data-fold="food"><summary><h2>Melyik étel után jelentkezett tünet?</h2><span class="gist" id="gFood"></span></summary>
         <div class="ftable" id="foodTable"></div>
         <p class="hint">Ha egy tünetnél megjelöltétek, melyik étkezés után jött, csak az az étel számít. Ha nem, minden étel számít, amit a megadott időablakban ettek előtte.</p>
+        </details>
       </div>
       <div class="card">
-        <h2>Melyik allergén után jelentkezett tünet?</h2>
+        <details class="fold" data-fold="alg"><summary><h2>Melyik allergén után jelentkezett tünet?</h2><span class="gist" id="gAlg"></span></summary>
         <div class="ftable" id="algTable"></div>
-        <p class="hint">Csak a „tartalmazza” jelölés számít, a nyomokban jelölt allergén nem. Az időablak és a megjelölt étkezés szabálya ugyanaz, mint az ételeknél.</p>
+        <p class="hint">Csak a „tartalmazza” jelölés számít, a nyomokban jelölt allergén nem. Az időablak és a megjelölt étkezés szabálya ugyanaz, mint az ételeknél. Az utolsó, dőlt sor viszonyítás: az allergén nélküli étkezések.</p>
+        </details>
       </div>
       <div class="card">
-        <h2>Egyéb kiváltó tényezők (FODMAP, hisztamin, zsír)</h2>
+        <details class="fold" data-fold="src"><summary><h2>Honnan származott az étel?</h2><span class="gist" id="gSrc"></span></summary>
+        <div class="ftable" id="srcTable"></div>
+        <p class="hint">Menzán, étteremben az összetevők gyakran nem ismertek; ha ott gyakoribb a tünet, az összetevőkre érdemes rákérdezni. Vigyázat: a menza egyben iskolanapot is jelent, ezért nem csak az étel különbözik. A dőlt sor az eredet nélküli étkezések.</p>
+        </details>
+      </div>
+      <div class="card">
+        <details class="fold" data-fold="trig"><summary><h2>Egyéb kiváltó tényezők (FODMAP, hisztamin, zsír)</h2><span class="gist" id="gTrig"></span></summary>
         <div class="ftable" id="trigTable"></div>
         <p class="hint">Nem klasszikus allergének, de érzékeny emésztésnél gyakran okoznak puffadást, hányingert vagy fejfájást.</p>
+        </details>
       </div>
       <div class="card">
-        <h2>Gyakori tünetek</h2>
+        <details class="fold" data-fold="tags"><summary><h2>Gyakori tünetek</h2><span class="gist" id="gTags"></span></summary>
         <div class="tagcount" id="tagCount"></div>
+        </details>
       </div>
       <div class="card">
-        <h2>Adatok mentése</h2>
+        <details class="fold" data-fold="data"><summary><h2>Adatok mentése</h2></summary>
         <div class="actions">
           <a class="btn" href="/api/export" download>Teljes mentés letöltése (JSON)</a>
           <label class="btn">Visszatöltés fájlból<input type="file" id="importFile" accept=".json,application/json" hidden></label>
         </div>
         <div id="importResult" hidden></div>
         <p class="hint">A mentés minden gyerek összes bejegyzését és szakaszát tartalmazza. Visszatöltéskor csak a hiányzó adat kerül be: ami már megvan, kimarad, semmi nem íródik felül és nem törlődik.</p>
+        </details>
       </div>
     </div>
   </section>
@@ -172,9 +196,10 @@
       <div class="two">
         <label class="field"><span>Mennyiség</span><input type="text" id="fAmount" autocomplete="off" placeholder="pl. 3 evőkanál"></label>
         <label class="field"><span>Elkészítés</span>
-          <select id="fPrep"><option value=""></option><option>nyers</option><option>főtt</option><option>párolt</option><option>sült</option><option>pürésített</option><option>bolti, kész</option><option>egyéb</option></select>
+          <select id="fPrep"><option value=""></option><option>nyers</option><option>főtt</option><option>párolt</option><option>sült</option><option>pürésített</option><option>egyéb</option></select>
         </label>
       </div>
+      <fieldset><legend>Honnan származik az étel?</legend><div class="chips" id="srcBox"></div></fieldset>
       <fieldset><legend>Allergének az ételben (a csomagolás szerint)</legend><div class="chips" id="algBox"></div></fieldset>
       <fieldset class="trig-group"><legend>Egyéb jellemzők (emésztési triggerek)</legend><div class="chips" id="trigBox"></div></fieldset>
       <details class="traces"><summary>Nyomokban tartalmazhat</summary><div class="chips" id="trcBox"></div></details>
