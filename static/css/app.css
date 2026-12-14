@@ -79,6 +79,13 @@ button,input,select,textarea{font:inherit; color:inherit}
 .day-count .s{color:var(--sym); font-weight:600}
 .entry{display:grid; grid-template-columns:52px minmax(0,1fr); gap:10px; padding:12px 14px; border-top:1px solid var(--line)}
 .day-head + .entry{border-top:0}
+/* Napok összecsukva: a fejléc (nap + összegzés) mindig látszik, a bejegyzések kattintásra */
+summary.day-head{list-style:none; cursor:pointer}
+summary.day-head::-webkit-details-marker{display:none}
+summary.day-head h3::before{content:"▸"; display:inline-block; width:1em; color:var(--muted); transition:transform .15s}
+.day[open]>summary.day-head h3::before{transform:rotate(90deg)}
+.day:not([open])>.day-head{border-bottom:0}
+.filters .days-toggle{margin-left:auto; font-size:14px}
 .time{font-variant-numeric:tabular-nums; color:var(--muted); font-size:14px; padding-top:1px}
 .entry .title{font-weight:600; overflow-wrap:anywhere}
 .entry .sub,.entry .meta,.entry .note{color:var(--muted); font-size:14px; overflow-wrap:anywhere}

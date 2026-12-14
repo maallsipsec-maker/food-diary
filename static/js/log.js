@@ -89,15 +89,28 @@ export function renderLog(){
   let days=[...byDay.entries()];
   if(S.filter==='symday') days=days.filter(([,es])=>es.some(isSymptom));
   if(!days.length){ root.append(h('p',{class:'hint'},'Ebben a szűrésben nincs bejegyzés.')); return; }
+  // Alapból csak a mai nap nyitott (ha ma még nincs bejegyzés, a legutóbbi); a többi napnak csak a fejléce
+  // és az összegzése látszik, kattintásra nyílik. A kézzel nyitott/csukott napokat S.dayOpen tartja meg
+  // újrarajzoláskor; „Minden nap kinyitása” módban (S.allDays) minden nyitva.
+  const today=todayStr(), defKey=byDay.has(today)?today:days[0][0];
   for(const [key,es] of days){
     const nm=es.filter(e=>e.type==='meal').length, ns=es.filter(e=>e.type==='symptom').length, nst=es.filter(e=>e.type==='stool').length;
-    const card=h('section',{class:'day'},
-      h('div',{class:'day-head'},h('h3',null,dayLabel(key),' ',phasesOn(key).map(ph=>phaseChip(ph,key))),
+    const def=key===defKey, open=S.allDays||(S.dayOpen.has(key)?S.dayOpen.get(key):def);
+    const card=h('details',{class:'day','data-day':key},
+      h('summary',{class:'day-head'},h('h3',null,dayLabel(key),' ',phasesOn(key).map(ph=>phaseChip(ph,key))),
         h('span',{class:'day-count'},nm+' étkezés',ns?[' · ',h('span',{class:'s'},ns+' tünet')]:null,nst?' · '+nst+' széklet':null)));
+    card.open=open;
+    card.addEventListener('toggle',()=>{
+      if(S.allDays) return;
+      if(card.open===def) S.dayOpen.delete(key); else S.dayOpen.set(key,card.open);
+    });
     [...es].reverse().forEach(e=>card.append(entryEl(e)));   // napon belül időrendben
     root.append(card);
   }
 }
+
+const ALL_KEY='naplo.allDays';
+function syncAllDaysBtn(){ $('#allDays').textContent=S.allDays?'Csak a mai nap kinyitva':'Minden nap kinyitása'; }
 
 async function doDelete(id){
   S.pendingDelete=null;
@@ -106,5 +119,12 @@ async function doDelete(id){
 }
 
 export function initLog(){
+  try{ S.allDays=localStorage.getItem(ALL_KEY)==='1'; }catch(_){}
+  syncAllDaysBtn();
+  $('#allDays').addEventListener('click',()=>{
+    S.allDays=!S.allDays; S.dayOpen.clear();
+    try{ S.allDays?localStorage.setItem(ALL_KEY,'1'):localStorage.removeItem(ALL_KEY); }catch(_){}
+    syncAllDaysBtn(); renderLog();
+  });
   $('#filters').addEventListener('click',ev=>{ const b=ev.target.closest('.pill'); if(!b) return; S.filter=b.dataset.f; renderLog(); });
 }

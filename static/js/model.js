@@ -39,6 +39,7 @@ export const S={
   profiles:[], profile:'', childName:'',                     // gyerekprofilok, kiválasztott profil id-je és neve
   allPhases:[], phases:[],                                   // eliminációs/visszavezetési szakaszok (összes / a profilé)
   tab:'naplo', filter:'all',                     // nézet, napló szűrő
+  dayOpen:new Map(), allDays:false,              // napló: kézzel nyitott/csukott napok; minden nap nyitva
   period:14, win:6,                              // összesítő: időszak (nap, 0 = mind), időablak (óra)
   exclTreat:true,                                // kezelési szakasz napjai kimaradnak az összesítő számításaiból
   editing:null, mode:'meal', saving:false, relTouched:false, pendingDelete:null,   // űrlap, törlés

@@ -132,6 +132,7 @@ async function onSubmit(ev){
   try{
     if(S.editing) await api('PUT','/api/entries/'+encodeURIComponent(S.editing),data);
     else await api('POST','/api/entries',data);
+    S.dayOpen.set(at.slice(0,10),true);   // a mentett bejegyzés napja látszódjon a naplóban
     closeSheet(); toast('Mentve'); await load();
   }catch(_){
     formError('A mentés nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');

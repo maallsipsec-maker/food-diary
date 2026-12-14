@@ -32,6 +32,10 @@ Az allergén-, tényező- és eredetlista két helyen van: `static/js/model.js` 
 - Tünet: tünetcímkék, erősség, melyik étkezés után, tartam, teendő.
 - Széklet: Bristol-skála (1–7). Csak a kóros állag (1–2, 5–7) számít tünetnek az összesítőben; a riportban külön rész mutatja az eloszlást.
 
+## Napló nézet
+
+Alapból csak a mai nap van kinyitva (ha ma még nincs bejegyzés, a legutóbbi nap); a többi napnak a fejléce és az összegzése (étkezés, tünet, széklet száma, szakaszok) látszik, kattintásra nyílik. A kézzel nyitott vagy csukott nap újrarajzoláskor is úgy marad, mentés után a bejegyzés napja kinyílik. A „Minden nap kinyitása” gomb állapotát a böngésző megjegyzi.
+
 ## Összesítő
 
 A táblák „tünet követte / összes” formában mutatják az étkezéseket (pl. `4 / 6`), mellettük az összes étkezés átlagával. „Érdemes figyelni” címkét csak az kap, ami legalább 5 esetből, a 95%-os Wilson-féle alsó határral is az átlag fölött van; az 5-nél ritkább tételek halványan, alul látszanak. Ez feltevés, nem bizonyíték: sok tételt hasonlít össze, az összetevők együtt járnak, és az időablak a napszakot is méri.
