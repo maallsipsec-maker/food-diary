@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex,nofollow">
-<title>Bejelentkezés · Étkezés- és tünetnapló</title>
+<title data-i18n="login.pageTitle">Bejelentkezés · Étkezés- és tünetnapló</title>
 <link rel="stylesheet" href="/static/css/app.css">
 <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32.png">
 <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
@@ -14,11 +14,11 @@
 <body class="login-page">
 <main class="login-wrap">
   <div class="login-top">
-    <span class="login-brand">Étkezés- és tünetnapló</span>
-    <div id="themeSel" class="theme-sel" role="group" aria-label="Téma">
-      <button type="button" data-t="" title="Automatikus (rendszer szerint)" aria-label="Automatikus téma" aria-pressed="true"><span aria-hidden="true" class="t-a">A</span></button>
-      <button type="button" data-t="light" title="Világos" aria-label="Világos téma" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
-      <button type="button" data-t="dark" title="Sötét" aria-label="Sötét téma" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <span class="login-brand" data-i18n="app.title">Étkezés- és tünetnapló</span>
+    <div id="themeSel" class="theme-sel" role="group" aria-label="Téma" data-i18n-attr="aria-label:theme.group">
+      <button type="button" data-t="" title="Automatikus (rendszer szerint)" aria-label="Automatikus téma" aria-pressed="true" data-i18n-attr="title:theme.auto.title;aria-label:theme.auto.label"><span aria-hidden="true" class="t-a">A</span></button>
+      <button type="button" data-t="light" title="Világos" aria-label="Világos téma" aria-pressed="false" data-i18n-attr="title:theme.light.title;aria-label:theme.light.label"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
+      <button type="button" data-t="dark" title="Sötét" aria-label="Sötét téma" aria-pressed="false" data-i18n-attr="title:theme.dark.title;aria-label:theme.dark.label"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
     </div>
   </div>
 
@@ -26,21 +26,21 @@
 
   <section class="login-card" aria-labelledby="loginTitle">
     <div class="login-head">
-      <h1 id="loginTitle">Bejelentkezés</h1>
-      <p class="login-sub">Add meg a felhasználóneved és a jelszavad a napló megnyitásához.</p>
+      <h1 id="loginTitle" data-i18n="login.title">Bejelentkezés</h1>
+      <p class="login-sub" data-i18n="login.sub">Add meg a felhasználóneved és a jelszavad a napló megnyitásához.</p>
     </div>
 
     <form id="loginForm" class="wrap g14" novalidate>
       <label class="field">
-        <span>Felhasználónév</span>
+        <span data-i18n="login.user">Felhasználónév</span>
         <input type="text" id="loginUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
       </label>
 
       <div class="field">
-        <span>Jelszó</span>
+        <span data-i18n="login.password">Jelszó</span>
         <div class="pw-wrap">
           <input type="password" id="loginPass" name="password" autocomplete="current-password" required>
-          <button type="button" class="pw-toggle" id="togglePw" aria-label="Jelszó megjelenítése" aria-pressed="false" title="Jelszó megjelenítése">
+          <button type="button" class="pw-toggle" id="togglePw" aria-label="Jelszó megjelenítése" aria-pressed="false" title="Jelszó megjelenítése" data-i18n-attr="title:login.showPw;aria-label:login.showPw">
             <svg id="eyeOpen" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
             <svg id="eyeOff" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.4 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.6 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
           </button>
@@ -49,16 +49,16 @@
 
       <label class="check">
         <input type="checkbox" id="loginRemember" checked>
-        <span>Maradjak bejelentkezve (30 napig)</span>
+        <span data-i18n="login.remember">Maradjak bejelentkezve (30 napig)</span>
       </label>
 
       <p class="alert" id="loginError" role="alert" hidden></p>
 
-      <button type="submit" class="btn primary full" id="loginBtn">Belépés</button>
+      <button type="submit" class="btn primary full" id="loginBtn" data-i18n="login.submit">Belépés</button>
     </form>
   </section>
 
-  <p class="login-foot">Privát családi napló · Orvosi megosztás linkkel</p>
+  <p class="login-foot" data-i18n="login.footer">Privát családi napló · Orvosi megosztás linkkel</p>
 </main>
 
 <script type="module" src="/static/js/login.js"></script>

@@ -2,6 +2,7 @@
 import {$,h,toast} from './util.js';
 import {S,SHARE} from './model.js';
 import {api,load,applyProfile} from './data.js';
+import {t} from './i18n.js';
 
 let rerender=()=>{};
 let formMode=null;   // 'new' | 'rename' | null
@@ -34,15 +35,15 @@ async function save(ev){
     else await api('PUT','/api/profiles/'+S.profile,{name});
     formMode=null;
     await load(); applyProfile(S.profile); rerender();
-    toast('Mentve');
-  }catch(_){ toast('A profil mentése nem sikerült.'); }
+    toast(t('common.saved'));
+  }catch(_){ toast(t('profile.saveFailed')); }
 }
 
 async function remove(){
   try{
     await api('DELETE','/api/profiles/'+S.profile);
-    S.profile=''; await load(); applyProfile(); rerender(); toast('Profil törölve');
-  }catch(e){ toast(e.status===409?'Csak üres profil törölhető.':'A törlés nem sikerült.'); }
+    S.profile=''; await load(); applyProfile(); rerender(); toast(t('profile.deleted'));
+  }catch(e){ toast(e.status===409?t('profile.onlyEmpty'):t('profile.deleteFailed')); }
 }
 
 export function initProfiles(renderAll){

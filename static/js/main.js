@@ -18,6 +18,7 @@ import {initForm} from './form.js';
 import {renderProfiles,initProfiles} from './profile.js';
 import {renderPhases,initPhases} from './phases.js';
 import {initBackup} from './backup.js';
+import {t,applyDom} from './i18n.js';
 
 function route(){
   const hs=location.hash;
@@ -80,10 +81,10 @@ function wire(){
 
 onData({
   render:renderAll,
-  shareGone(){ $('#viewRep').replaceChildren(h('p',{class:'alert'},'Ez a link lejárt, vagy visszavonták. Kérj újat attól, aki küldte.')); },
+  shareGone(){ $('#viewRep').replaceChildren(h('p',{class:'alert'},t('share.gone'))); },
 });
 
-wire(); route(); renderAll();
+applyDom(); wire(); route(); renderAll();
 await load();
 setInterval(()=>{ if(!document.hidden&&$('#sheet').hidden) load(); },15000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) load(); });

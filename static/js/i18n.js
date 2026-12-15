@@ -1,0 +1,66 @@
+// Többnyelvűség: szótár-alapú fordítás. A szövegek a static/js/lang/<nyelv>.js fájlokban vannak.
+//
+// Új nyelv hozzáadása:
+//   1. static/js/lang/hu.js másolata lang/xx.js néven, a szövegek lefordítása (a kulcsok maradnak).
+//      A „v.” kezdetű kulcsokkal a tárolt értékek (allergén, tünet stb.) megjelenített neve fordítható;
+//      a magyar szótárban ezek nem kellenek, mert ott a tárolt érték maga a megjelenített név.
+//   2. Itt: import xx from './lang/xx.js'; és a DICTS-be: xx, a LANGS-ba: xx:'Nyelv neve'.
+//   A hiányzó kulcs magyarul jelenik meg, és a konzolban figyelmeztetés jön.
+import hu from './lang/hu.js';
+
+const DICTS={hu};
+export const LANGS={hu:'Magyar'};
+const KEY='naplo.lang';
+const FALLBACK='hu';
+
+function pick(){
+  let saved=''; try{ saved=localStorage.getItem(KEY)||''; }catch(_){}
+  if(DICTS[saved]) return saved;
+  for(const l of navigator.languages||[navigator.language||'']){ const b=String(l).slice(0,2).toLowerCase(); if(DICTS[b]) return b; }
+  return FALLBACK;
+}
+let cur=pick();
+document.documentElement.lang=cur;
+
+export const lang=()=>cur;
+// Intl-hez (dátum, rendezés)
+export const locale=()=>DICTS[cur]._locale||DICTS[FALLBACK]._locale;
+export function setLang(l){
+  if(!DICTS[l]) return;
+  cur=l; document.documentElement.lang=l;
+  try{ localStorage.setItem(KEY,l); }catch(_){}
+}
+
+const warned=new Set();
+// t('kulcs',{n:3}) -> szöveg; a {n} helyére a paraméter kerül. Egy szótárbejegyzés függvény is lehet
+// (pl. többes számhoz más nyelveken): (p)=>p.n===1?'1 day':p.n+' days'.
+export function t(key,params){
+  let s=DICTS[cur][key];
+  if(s===undefined){
+    s=DICTS[FALLBACK][key];
+    if(!warned.has(cur+key)){ warned.add(cur+key); console.warn('i18n: hiányzó kulcs ('+cur+'):',key); }
+    if(s===undefined) return key;
+  }
+  if(typeof s==='function') return s(params||{});
+  return params?s.replace(/\{(\w+)\}/g,(m,k)=>params[k]!==undefined?String(params[k]):m):s;
+}
+// Tárolt érték megjelenített neve (kind: alg, trig, source, tag, tagGroup, prep, dur). Az adatbázisban
+// a magyar név marad (ez a kulcs), így a nyelvváltás nem érinti a meglévő bejegyzéseket.
+export function tv(kind,value){
+  if(value===undefined||value===null||value==='') return value;
+  const s=DICTS[cur]['v.'+kind+'.'+value];
+  return s===undefined?value:s;
+}
+
+// HTML: data-i18n="kulcs" -> szöveg; data-i18n-attr="placeholder:kulcs;title:kulcs2" -> attribútumok;
+// data-i18n-v="prep" -> tárolt értékű <option>: a value marad, a szöveg tv('prep',value).
+export function applyDom(root){
+  root=root||document;
+  for(const el of root.querySelectorAll('[data-i18n]')) el.textContent=t(el.dataset.i18n);
+  for(const el of root.querySelectorAll('[data-i18n-v]')) el.textContent=tv(el.dataset.i18nV,el.value);
+  for(const el of root.querySelectorAll('[data-i18n-attr]'))
+    for(const pair of el.dataset.i18nAttr.split(';')){
+      const [attr,key]=pair.split(':').map(x=>x.trim());
+      if(attr&&key) el.setAttribute(attr,t(key));
+    }
+}

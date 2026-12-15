@@ -1,6 +1,7 @@
 // Szerverkapcsolat: API-hívás és az állapot betöltése. A megjelenítést main.js köti be (onData).
 import {S,SHARE} from './model.js';
 import {setStatus} from './util.js';
+import {t} from './i18n.js';
 
 export async function api(method,url,body){
   const r=await fetch(url,{method,headers:body?{'Content-Type':'application/json'}:{},
@@ -50,6 +51,6 @@ export async function load(){
   }catch(e){
     if(!S.loaded){ S.loaded=true; handlers.render(); }
     if(SHARE&&e.status===404){ S.all=S.entries=[]; lastSig=''; handlers.shareGone(); return; }
-    setStatus(e.status===401?'Be kell jelentkezni.':'A szerver nem érhető el. Ami látszik, lehet, hogy nem friss.');
+    setStatus(e.status===401?t('status.login'):t('status.offline'));
   }
 }

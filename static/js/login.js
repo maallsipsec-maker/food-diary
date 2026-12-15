@@ -1,4 +1,7 @@
+import {t,applyDom} from './i18n.js';
+
 const $ = s => document.querySelector(s);
+applyDom();
 
 const form = $('#loginForm');
 const userEl = $('#loginUser');
@@ -19,8 +22,9 @@ toggleBtn.addEventListener('click', () => {
   const show = passEl.type === 'password';
   passEl.type = show ? 'text' : 'password';
   toggleBtn.setAttribute('aria-pressed', String(show));
-  toggleBtn.setAttribute('aria-label', show ? 'Jelszó elrejtése' : 'Jelszó megjelenítése');
-  toggleBtn.title = show ? 'Jelszó elrejtése' : 'Jelszó megjelenítése';
+  const label = t(show ? 'login.hidePw' : 'login.showPw');
+  toggleBtn.setAttribute('aria-label', label);
+  toggleBtn.title = label;
   eyeOpen.hidden = show;
   eyeOff.hidden = !show;
   passEl.focus();
@@ -33,13 +37,13 @@ form.addEventListener('submit', async ev => {
   const username = userEl.value.trim();
   const password = passEl.value;
   if (!username || !password) {
-    showError('Add meg a felhasználónevet és a jelszót.');
+    showError(t('login.err.empty'));
     (!username ? userEl : passEl).focus();
     return;
   }
 
   btnEl.disabled = true;
-  btnEl.textContent = 'Belépés…';
+  btnEl.textContent = t('login.busy');
 
   try {
     const r = await fetch('/api/login', {
@@ -50,15 +54,16 @@ form.addEventListener('submit', async ev => {
     });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
-      showError(data.error || 'Sikertelen bejelentkezés.');
+      // a szerver magyar hibaszövege helyett a státuszkód szerinti fordítás
+      showError(t(r.status === 429 ? 'login.err.tooMany' : r.status === 401 ? 'login.err.bad' : 'login.err.failed'));
       passEl.select();
       return;
     }
     location.replace('/');
   } catch (_) {
-    showError('A szerver nem érhető el. Ellenőrizd a hálózatot.');
+    showError(t('login.err.offline'));
   } finally {
     btnEl.disabled = false;
-    btnEl.textContent = 'Belépés';
+    btnEl.textContent = t('login.submit');
   }
 });

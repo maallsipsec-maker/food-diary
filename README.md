@@ -1,6 +1,6 @@
 # Étkezés- és tünetnapló
 
-> **Food & symptom diary for children (Hungarian UI).** A small self-hosted web app for families to log a child's meals (ingredients, the 14 EU allergens, digestive triggers), symptoms and stool (Bristol scale), and to hand a summary to the doctor: frequency tables against the overall baseline, elimination / reintroduction / treatment phases, a printable report and an expiring share link with QR code. Several child profiles, login page with sessions, light/dark theme. Python standard library + SQLite, no external dependencies, no third-party requests from the browser. Licensed under MIT.
+> **Food & symptom diary for children (Hungarian UI).** A small self-hosted web app for families to log a child's meals (ingredients, the 14 EU allergens, digestive triggers), symptoms and stool (Bristol scale), and to hand a summary to the doctor: frequency tables against the overall baseline, elimination / reintroduction / treatment phases, a printable report and an expiring share link with QR code. Several child profiles, login page with sessions, light/dark theme. All UI text lives in a translation dictionary (`static/js/lang/`); only Hungarian exists so far – see „Nyelvek” for adding a language. Python standard library + SQLite, no external dependencies, no third-party requests from the browser. Licensed under MIT.
 
 > **Fontos:** a napló gyakorisági kimutatást ad, nem diagnózist, és nem helyettesíti az orvost. Ételt vagy ételcsoportot csak orvossal (allergológus, gasztroenterológus) egyeztetve hagyjatok el: a korai kihagyás elronthatja a vizsgálati eredményeket. Akut tüneteknél (légzési nehézség, arc- vagy nyelvduzzanat, ismétlődő hányás, aluszékonyság) azonnal hívjátok a 112-t.
 
@@ -22,9 +22,12 @@ static/js/report.js       Riport (nyomtatható, megosztható)
 static/js/share.js        megosztó link + QR
 static/js/form.js         rögzítő/szerkesztő űrlap
 static/js/util.js         DOM- és dátumsegédek
+static/js/i18n.js         többnyelvűség: t(), tv(), applyDom()
+static/js/lang/hu.js      magyar szótár (minden felületi szöveg)
 static/js/vendor/qrcode.js  QR-kód generátor (Kazuhiko Arase, MIT)
 tests/                    e2e tesztek: sh tests/run.sh
 tools/build-deploy.sh     bemásolható frissítő script előállítása
+tools/i18n_check.py       fordítás ellenőrzése (hiányzó kulcsok)
 ```
 
 Az allergén-, tényező- és eredetlista két helyen van: `static/js/model.js` és `server.py`. Ha módosul, mindkettőben kell.
@@ -119,6 +122,18 @@ Az orvosnak szánt riport az „Összesítő az orvosnak” fülről nyitható (
 A riport oldalon a „Megosztás linkkel” gombbal kitalálhatatlan, csak olvasható linket lehet készíteni (`/r/<token>`, 1, 7 vagy 30 napig érvényes). A link belépés nélkül megnyitható, a riport időszaka és ablaka állítható, szerkeszteni nem lehet. A teljes link csak létrehozáskor látszik (az adatbázisban csak a lenyomata van), a lista alatt bármelyik visszavonható. A riport a napló teljes tartalmát mutatja (a bejegyzők nevét nem), ezért csak az orvosnak add át, és a vizit után vond vissza.
 
 Ha a reverse proxy végzi a belépést (Authelia stb.), a `/r/*` és az `/api/shared/*` útvonalat ki kell venni a védelem alól, különben az orvos is bejelentkezést kap. Az indexelést a szerver `X-Robots-Tag: noindex` fejléccel tiltja.
+
+## Nyelvek
+
+A felület szövegei a `static/js/lang/` szótáraiban vannak; jelenleg csak magyar. A nyelvet a böngésző nyelve
+alapján választja (ha van hozzá szótár), különben magyar. Új nyelv:
+
+1. `static/js/lang/hu.js` másolása pl. `en.js` néven, a szövegek fordítása. A kulcsok és a `{n}`-szerű paraméterek maradnak; az `_locale` a dátumformátumot adja (pl. `en-GB`).
+2. A tárolt értékek (allergén, tünet, tényező, eredet, elkészítés, tartam) az adatbázisban magyarul maradnak, így a nyelvváltás a régi bejegyzéseket nem érinti. A megjelenített nevük `"v.alg.Tej": "Milk"` formában adható meg; a teljes lista: `python3 tools/i18n_check.py hu`.
+3. `static/js/i18n.js`: `import en from './lang/en.js';`, majd `DICTS={hu,en}` és `LANGS={hu:'Magyar',en:'English'}`.
+4. `python3 tools/i18n_check.py en` kiírja, mi hiányzik még. Hiányzó kulcsnál a magyar szöveg jelenik meg.
+
+A szerver saját szövegei (lejárt megosztó link oldala, API-hibák) magyarok maradnak; a bejelentkező oldal a hibakód alapján fordít.
 
 ## Tesztek
 

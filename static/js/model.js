@@ -1,7 +1,9 @@
 // Adatmodell: konstansok, közös állapot, tünet–étkezés kapcsolat és az összesítő számítása.
 // Nincs benne DOM-kezelés; a napló, az összesítő és a riport is innen számol.
 import {fmtDelay,dateStr,todayStr} from './util.js';
+import {t,tv,locale} from './i18n.js';
 
+// Tárolt értékek: magyarul maradnak az adatbázisban (és a csoportnevek is), megjelenítéskor tv() fordítja (i18n.js).
 export const TAGS=[
   {g:'Bőr',items:['Csalánkiütés','Kiütés, vörös foltok','Viszketés','Ekcéma fellángolása','Szájkörüli pír']},
   {g:'Emésztés',items:['Hányinger','Hányás','Hasfájás','Hasmenés','Puffadás','Véres vagy nyálkás széklet']},
@@ -9,17 +11,18 @@ export const TAGS=[
   {g:'Egyéb',items:['Fejfájás','Nyugtalanság, sírás']},
   {g:'Azonnali ellátást igényel',danger:true,items:['Légzési nehézség','Arc-, ajak- vagy nyelvduzzanat','Ismétlődő hányás','Elájulás, nagyon aluszékony']}
 ];
-export const SEV={1:'Enyhe',2:'Közepes',3:'Erős'};
+// Szótárból: SEV[2] -> 'Közepes'; nem létező fokozatra undefined
+const labels=(prefix,keys)=>new Proxy({},{get:(_,k)=>keys.includes(String(k))?t(prefix+k):undefined});
+export const SEV=labels('sev.',['1','2','3']);
 // Bristol-skála. Csak a kóros állag (1–2 székrekedés, 5–7 hasmenés felé) számít tünetnek; a 3–4 normál, csak naplózódik.
-export const BRISTOL={1:'Bristol 1 (kemény bogyók)',2:'Bristol 2 (rögös)',3:'Bristol 3 (repedezett)',4:'Bristol 4 (normál)',
-  5:'Bristol 5 (puha darabok)',6:'Bristol 6 (pépes)',7:'Bristol 7 (folyékony)'};
+export const BRISTOL=labels('bristol.',['1','2','3','4','5','6','7']);
 export const bristolAbnormal=b=>!!b&&(b<=2||b>=5);
 // A server.py-ban ugyanez a három lista van (ALLERGENS, TRIGGERS, SOURCES): ha itt módosul, ott is kell.
 export const ALLERGENS=['Glutén','Rákfélék','Tojás','Hal','Földimogyoró','Szója','Tej','Diófélék','Zeller','Mustár','Szezámmag','Szulfit','Csillagfürt','Puhatestűek'];
 export const TRIGGERS=['Hagyma / fokhagyma','Magas hisztamin / hosszú főzés','Zsíros / olajban sült','Tejföl / laktóz','Cukros / édes','Fűszeres / csípős','Savas / paradicsomos','Koffein / kakaó'];
 // Az étel eredete (egy választható). Menzán, étteremben az összetevők gyakran ismeretlenek.
 export const SOURCES=['Házi','Ipari konyha / étterem','Kényelmi étel (bolti, kész)'];
-export const NO_SOURCE='Nincs megadva';
+export const NO_SOURCE='Nincs megadva';   // belső kulcs; megjelenítve: t('sum.noSource')
 // Ennyi előfordulás alatt semmit nem emel ki (egy-két eset véletlen is lehet).
 export const MIN_N=5;
 // Wilson-féle 95%-os alsó határ: a hit/n arány legkisebb még valószínű értéke.
@@ -50,7 +53,7 @@ export const S={
 // Statisztikához: a tünet címkéi; székletnél csak a kóros állag
 export const symTags=s=>s.type==='stool'
   ?(bristolAbnormal(s.bristol)?[BRISTOL[s.bristol]]:[])
-  :[...(s.tags||[]),...(s.other?[s.other]:[])];
+  :[...(s.tags||[]).map(x=>tv('tag',x)),...(s.other?[s.other]:[])];
 // Megjelenítéshez: székletnél a normál állag is
 export const showTags=s=>s.type==='stool'?[BRISTOL[s.bristol]||'']:symTags(s);
 // Tünetnek számít-e: minden tünet, és a kóros széklet
@@ -69,8 +72,8 @@ export function symDelay(s){
 export function delayText(s){
   const dm=symDelay(s);
   if(dm===null) return '';
-  if(dm<0) return 'az étkezés időpontja a tünet után van, ellenőrizd';
-  return 'kb. '+fmtDelay(dm)+' az evés után';
+  if(dm<0) return t('delay.negative');
+  return t('delay.after',{d:fmtDelay(dm)});
 }
 // "kb. 40 perc az evés után (Joghurt)" – a napló és a riport ezt írja ki
 export function relText(s){
@@ -102,7 +105,7 @@ export function summaryData(opt={}){
   const stools=es.filter(e=>e.type==='stool');
   const winMs=S.win*36e5;
   const foods=new Map(), algs=new Map(), trigs=new Map(), sources=new Map();
-  const noAlg={name:'Nincs megjelölt allergén',n:0,hit:0,control:true};
+  const noAlg={name:t('sum.noAlg'),n:0,hit:0,control:true};
   let hitMeals=0;
   const count=(map,name,hit)=>{ let x=map.get(name); if(!x){ x={name,n:0,hit:0}; map.set(name,x); } x.n++; if(hit) x.hit++; };
   for(const m of meals){
@@ -131,14 +134,15 @@ export function summaryData(opt={}){
   // az összetevők együtt járnak, és az időablak a napszakot is méri.
   const rated=x=>{ x.rate=x.n?x.hit/x.n:0; x.lo=wilsonLow(x.hit,x.n); x.few=x.n<MIN_N; x.flag=!x.few&&x.lo>base; return x; };
   // Sorrend: előbb a legalább MIN_N esetes tételek az alsó határ szerint, utána a ritkák (1/1, 2/2) darabszám szerint
-  const byHit=(a,b)=>((b.n>=MIN_N)-(a.n>=MIN_N))||(a.n>=MIN_N?b.lo-a.lo:b.n-a.n)||b.n-a.n||a.name.localeCompare(b.name,'hu');
-  const list=map=>[...map.values()].map(rated).sort(byHit);
+  const byHit=(a,b)=>((b.n>=MIN_N)-(a.n>=MIN_N))||(a.n>=MIN_N?b.lo-a.lo:b.n-a.n)||b.n-a.n||a.name.localeCompare(b.name,locale());
+  // kind: a tárolt érték (x.value) megjelenített nevét a szótárból veszi (x.name)
+  const list=(map,kind)=>[...map.values()].map(x=>{ x.value=x.name; if(kind) x.name=tv(kind,x.name); return rated(x); }).sort(byHit);
   const tagMap=new Map();
   for(const s of syms) for(const t of symTags(s)) tagMap.set(t,(tagMap.get(t)||0)+1);
   const bristolDist=[1,2,3,4,5,6,7].map(b=>stools.filter(s=>s.bristol===b).length);
   return {es,meals,syms,stools,bristolDist,base,hitMeals,skippedDays:skipped.size,excl,
-    foodList:list(foods), algList:list(algs), trigList:list(trigs),
-    sourceList:list(sources).map(x=>{ if(x.name===NO_SOURCE) x.control=true; return x; }),
+    foodList:list(foods), algList:list(algs,'alg'), trigList:list(trigs,'trig'),
+    sourceList:list(sources,'source').map(x=>{ if(x.value===NO_SOURCE){ x.control=true; x.name=t('sum.noSource'); } return x; }),
     algControl:noAlg.n?rated(noAlg):null,
     tagList:[...tagMap.entries()].sort((a,b)=>b[1]-a[1]),
     days:new Set(es.map(e=>e.at.slice(0,10))).size,
@@ -149,8 +153,8 @@ export const topTags=f=>[...f.tags.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).
 
 /* ---------- eliminációs / visszavezetési szakaszok ---------- */
 // szakasz: {id, kind:'elim'|'reintro'|'treat', subject:'Tej', start:'2026-12-01', end:'' (= folyamatban), notes}
-const KIND={elim:'Elimináció: ',reintro:'Visszavezetés: ',treat:'Kezelés: '};
-export const phaseLabel=ph=>(KIND[ph.kind]||'')+ph.subject;
+const KINDS=['elim','reintro','treat'];
+export const phaseLabel=ph=>KINDS.includes(ph.kind)?t('phase.label.'+ph.kind,{s:ph.subject}):ph.subject;
 export const phaseEnd=ph=>ph.end||todayStr();
 const addDays=(key,n)=>{ const d=new Date(key+'T00:00'); d.setDate(d.getDate()+n); return dateStr(d); };
 const dayDiff=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);

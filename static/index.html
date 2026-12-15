@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex,nofollow">
-<title>Étkezés- és tünetnapló</title>
+<title data-i18n="app.title">Étkezés- és tünetnapló</title>
 <link rel="stylesheet" href="/static/css/app.css">
 <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32.png">
 <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
@@ -15,20 +15,20 @@
 <div class="wrap" id="app">
   <header class="head" id="mainHead">
     <div class="head-top">
-      <h1>Étkezés- és tünetnapló</h1>
+      <h1 data-i18n="app.title">Étkezés- és tünetnapló</h1>
       <div class="head-actions">
-        <div id="themeSel" class="theme-sel" role="group" aria-label="Téma">
-          <button type="button" data-t="" title="Automatikus (rendszer szerint)" aria-label="Automatikus téma" aria-pressed="true"><span aria-hidden="true" class="t-a">A</span></button>
-          <button type="button" data-t="light" title="Világos" aria-label="Világos téma" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
-          <button type="button" data-t="dark" title="Sötét" aria-label="Sötét téma" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+        <div id="themeSel" class="theme-sel" role="group" aria-label="Téma" data-i18n-attr="aria-label:theme.group">
+          <button type="button" data-t="" title="Automatikus (rendszer szerint)" aria-label="Automatikus téma" aria-pressed="true" data-i18n-attr="title:theme.auto.title;aria-label:theme.auto.label"><span aria-hidden="true" class="t-a">A</span></button>
+          <button type="button" data-t="light" title="Világos" aria-label="Világos téma" aria-pressed="false" data-i18n-attr="title:theme.light.title;aria-label:theme.light.label"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
+          <button type="button" data-t="dark" title="Sötét" aria-label="Sötét téma" aria-pressed="false" data-i18n-attr="title:theme.dark.title;aria-label:theme.dark.label"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
         </div>
         <div class="logout-wrap" id="logoutWrap" hidden>
-        <button type="button" class="logout-btn" id="btnLogout" title="Kilépés" aria-label="Kilépés" aria-haspopup="true" aria-expanded="false" aria-controls="logoutMenu">
+        <button type="button" class="logout-btn" id="btnLogout" title="Kilépés" aria-label="Kilépés" aria-haspopup="true" aria-expanded="false" aria-controls="logoutMenu" data-i18n-attr="title:logout.button;aria-label:logout.button">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
         </button>
         <div class="logout-menu" id="logoutMenu" role="menu" hidden>
-          <button type="button" role="menuitem" id="btnLogoutHere">Kilépés ezen az eszközön</button>
-          <button type="button" role="menuitem" id="btnLogoutAll" class="danger">Kilépés minden eszközről</button>
+          <button type="button" role="menuitem" id="btnLogoutHere" data-i18n="logout.here">Kilépés ezen az eszközön</button>
+          <button type="button" role="menuitem" id="btnLogoutAll" class="danger" data-i18n="logout.all">Kilépés minden eszközről</button>
         </div>
         </div>
       </div>
@@ -36,151 +36,151 @@
 
     <div class="who-field" id="profileBox">
       <div class="prof-row">
-        <select id="profSel" aria-label="Gyerek"></select>
+        <select id="profSel" aria-label="Gyerek" data-i18n-attr="aria-label:profile.select"></select>
         <div class="prof-actions">
-          <button type="button" class="link" id="profRename">Átnevezés</button>
-          <button type="button" class="link" id="profNew">+ Új profil</button>
-          <button type="button" class="link danger" id="profDel" hidden>Törlés</button>
+          <button type="button" class="link" id="profRename" data-i18n="profile.rename">Átnevezés</button>
+          <button type="button" class="link" id="profNew" data-i18n="profile.new">+ Új profil</button>
+          <button type="button" class="link danger" id="profDel" hidden data-i18n="common.delete">Törlés</button>
         </div>
       </div>
       <form class="prof-row" id="profForm" hidden>
-        <input type="text" id="profName" maxlength="40" autocomplete="off" aria-label="Profil neve" placeholder="Becenév">
+        <input type="text" id="profName" maxlength="40" autocomplete="off" aria-label="Profil neve" placeholder="Becenév" data-i18n-attr="aria-label:profile.name;placeholder:profile.namePlaceholder">
         <div class="prof-actions">
-          <button type="submit" class="btn primary">Mentés</button>
-          <button type="button" class="btn" id="profCancel">Mégsem</button>
+          <button type="submit" class="btn primary" data-i18n="common.save">Mentés</button>
+          <button type="button" class="btn" id="profCancel" data-i18n="common.cancel">Mégsem</button>
         </div>
       </form>
     </div>
 
-    <p class="sos"><b>Azonnali ellátás kell, nem napló:</b> légzési nehézség, arc-, ajak- vagy nyelvduzzanat, ismétlődő hányás, nagyon aluszékony vagy elájult a gyerek. Hívjátok a 112-t. A bejegyzés utána is ráér.</p>
+    <p class="sos"><b data-i18n="sos.title">Azonnali ellátás kell, nem napló:</b> <span data-i18n="sos.text">légzési nehézség, arc-, ajak- vagy nyelvduzzanat, ismétlődő hányás, nagyon aluszékony vagy elájult a gyerek. Hívjátok a 112-t. A bejegyzés utána is ráér.</span></p>
   </header>
 
-  <nav class="tabs" id="mainNav" aria-label="Nézetek">
-    <a href="#naplo" id="tabLog">Napló</a>
-    <a href="#osszesito" id="tabSum">Összesítő az orvosnak</a>
+  <nav class="tabs" id="mainNav" aria-label="Nézetek" data-i18n-attr="aria-label:nav.label">
+    <a href="#naplo" id="tabLog" data-i18n="nav.log">Napló</a>
+    <a href="#osszesito" id="tabSum" data-i18n="nav.summary">Összesítő az orvosnak</a>
   </nav>
 
   <p class="status" id="status" role="status" hidden></p>
 
-  <section id="viewLog" aria-label="Napló">
+  <section id="viewLog" aria-label="Napló" data-i18n-attr="aria-label:nav.log">
     <div class="phase-now" id="phaseNow" hidden></div>
     <div class="wrap g12">
       <div class="filters" id="filters">
-        <button type="button" class="pill" data-f="all">Minden</button>
-        <button type="button" class="pill" data-f="symday">Tünetes napok</button>
-        <button type="button" class="pill" data-f="meal">Étkezések</button>
-        <button type="button" class="pill" data-f="symptom">Tünetek</button>
-        <button type="button" class="pill" data-f="stool">Széklet</button>
-        <button type="button" class="link days-toggle" id="allDays">Minden nap kinyitása</button>
+        <button type="button" class="pill" data-f="all" data-i18n="filter.all">Minden</button>
+        <button type="button" class="pill" data-f="symday" data-i18n="filter.symDays">Tünetes napok</button>
+        <button type="button" class="pill" data-f="meal" data-i18n="filter.meals">Étkezések</button>
+        <button type="button" class="pill" data-f="symptom" data-i18n="filter.symptoms">Tünetek</button>
+        <button type="button" class="pill" data-f="stool" data-i18n="filter.stool">Széklet</button>
+        <button type="button" class="link days-toggle" id="allDays" data-i18n="log.allDays.off">Minden nap kinyitása</button>
       </div>
       <div id="log" class="wrap g12"></div>
     </div>
   </section>
 
-  <section id="viewRep" aria-label="Riport" hidden>
+  <section id="viewRep" aria-label="Riport" hidden data-i18n-attr="aria-label:rep.sub">
     <div class="toolbar">
-      <a class="link" id="rBack" href="#osszesito">← Vissza az összesítőhöz</a>
-      <label class="field"><span>Időszak</span>
-        <select id="rPeriod"><option value="7">Utolsó 7 nap</option><option value="14" selected>Utolsó 14 nap</option><option value="30">Utolsó 30 nap</option><option value="0">Az egész napló</option></select>
+      <a class="link" id="rBack" href="#osszesito" data-i18n="rep.back">← Vissza az összesítőhöz</a>
+      <label class="field"><span data-i18n="rep.period">Időszak</span>
+        <select id="rPeriod"><option value="7" data-i18n="period.7">Utolsó 7 nap</option><option value="14" selected data-i18n="period.14">Utolsó 14 nap</option><option value="30" data-i18n="period.30">Utolsó 30 nap</option><option value="0" data-i18n="period.all">Az egész napló</option></select>
       </label>
-      <label class="field"><span>Tünet az evés után legfeljebb</span>
-        <select id="rWin"><option value="2">2 órával</option><option value="6" selected>6 órával</option><option value="24">24 órával</option></select>
+      <label class="field"><span data-i18n="window.label">Tünet az evés után legfeljebb</span>
+        <select id="rWin"><option value="2" data-i18n="window.2">2 órával</option><option value="6" selected data-i18n="window.6">6 órával</option><option value="24" data-i18n="window.24">24 órával</option></select>
       </label>
-      <label class="check" id="rExclWrap" hidden><input type="checkbox" id="rExclTreat" checked> Kezelés alatti napok kihagyása</label>
-      <button type="button" class="btn" id="btnShare">Megosztás linkkel</button>
-      <button type="button" class="btn primary" id="btnPrint">Nyomtatás / mentés PDF-be</button>
+      <label class="check" id="rExclWrap" hidden><input type="checkbox" id="rExclTreat" checked> <span data-i18n="rep.exclTreat">Kezelés alatti napok kihagyása</span></label>
+      <button type="button" class="btn" id="btnShare" data-i18n="rep.share">Megosztás linkkel</button>
+      <button type="button" class="btn primary" id="btnPrint" data-i18n="rep.print">Nyomtatás / mentés PDF-be</button>
     </div>
     <div class="sharebox" id="shareBox" hidden></div>
     <article class="paper" id="repDoc"></article>
   </section>
 
-  <section id="viewSum" aria-label="Összesítő" hidden>
+  <section id="viewSum" aria-label="Összesítő" hidden data-i18n-attr="aria-label:sum.label">
     <div class="wrap">
       <div class="card">
-        <h2>Átadás az orvosnak</h2>
+        <h2 data-i18n="sum.handover">Átadás az orvosnak</h2>
         <div class="actions">
-          <a class="btn primary" href="#riport">Riport megnyitása</a>
-          <button type="button" class="btn" id="btnCopy">Összesítő másolása szövegként</button>
+          <a class="btn primary" href="#riport" data-i18n="sum.openReport">Riport megnyitása</a>
+          <button type="button" class="btn" id="btnCopy" data-i18n="sum.copyText">Összesítő másolása szövegként</button>
         </div>
-        <textarea id="copyFallback" readonly hidden aria-label="Másolható összesítő"></textarea>
-        <p class="note-box">Ez gyakorisági kimutatás, nem diagnózis. Étel vagy ételcsoport elhagyásáról az allergológussal / gasztroenterológussal egyeztessetek előbb: a korai kihagyás elronthatja a vizsgálati eredményeket.</p>
+        <textarea id="copyFallback" readonly hidden aria-label="Másolható összesítő" data-i18n-attr="aria-label:sum.copyFallback"></textarea>
+        <p class="note-box" data-i18n="sum.disclaimer">Ez gyakorisági kimutatás, nem diagnózis. Étel vagy ételcsoport elhagyásáról az allergológussal / gasztroenterológussal egyeztessetek előbb: a korai kihagyás elronthatja a vizsgálati eredményeket.</p>
       </div>
       <div class="card">
-        <details class="fold" data-fold="phases"><summary><h2>Szakaszok: elimináció, visszavezetés, kezelés</h2><span class="gist" id="gPhases"></span></summary>
+        <details class="fold" data-fold="phases"><summary><h2 data-i18n="rep.ph.title">Szakaszok: elimináció, visszavezetés, kezelés</h2><span class="gist" id="gPhases"></span></summary>
         <ul class="phases" id="phaseList"></ul>
-        <button type="button" class="btn" id="phaseAdd">+ Új szakasz</button>
+        <button type="button" class="btn" id="phaseAdd" data-i18n="phase.add">+ Új szakasz</button>
         <form class="phase-form" id="phaseForm" hidden>
           <div class="controls">
-            <label class="field"><span>Típus</span>
-              <select id="phKind"><option value="elim">Elimináció (elhagyás)</option><option value="reintro">Visszavezetés</option><option value="treat">Kezelés (pl. antibiotikum)</option></select>
+            <label class="field"><span data-i18n="phase.form.kind">Típus</span>
+              <select id="phKind"><option value="elim" data-i18n="phase.kind.elim">Elimináció (elhagyás)</option><option value="reintro" data-i18n="phase.kind.reintro">Visszavezetés</option><option value="treat" data-i18n="phase.kind.treat">Kezelés (pl. antibiotikum)</option></select>
             </label>
-            <label class="field"><span>Mit</span><input type="text" id="phSubject" list="phSubjects" maxlength="60" autocomplete="off" placeholder="pl. Tej"></label>
+            <label class="field"><span data-i18n="phase.form.subject">Mit</span><input type="text" id="phSubject" list="phSubjects" maxlength="60" autocomplete="off" placeholder="pl. Tej" data-i18n-attr="placeholder:phase.form.subjectPlaceholder"></label>
             <datalist id="phSubjects"></datalist>
           </div>
           <div class="controls">
-            <label class="field"><span>Kezdete</span><input type="date" id="phStart"></label>
-            <label class="field"><span>Vége (üresen: folyamatban)</span><input type="date" id="phEnd"></label>
+            <label class="field"><span data-i18n="phase.form.start">Kezdete</span><input type="date" id="phStart"></label>
+            <label class="field"><span data-i18n="phase.form.end">Vége (üresen: folyamatban)</span><input type="date" id="phEnd"></label>
           </div>
-          <label class="field"><span>Megjegyzés</span><textarea id="phNotes" rows="2" maxlength="500" placeholder="pl. dr. X javaslatára, 2 hét"></textarea></label>
+          <label class="field"><span data-i18n="common.notes">Megjegyzés</span><textarea id="phNotes" rows="2" maxlength="500" placeholder="pl. dr. X javaslatára, 2 hét" data-i18n-attr="placeholder:phase.form.notesPlaceholder"></textarea></label>
           <p class="alert" id="phError" hidden></p>
-          <div class="actions"><button type="submit" class="btn primary">Mentés</button><button type="button" class="btn" id="phCancel">Mégsem</button></div>
+          <div class="actions"><button type="submit" class="btn primary" data-i18n="common.save">Mentés</button><button type="button" class="btn" id="phCancel" data-i18n="common.cancel">Mégsem</button></div>
         </form>
-        <p class="hint">Kezelésnél (pl. antibiotikum-kúra) a riport elkülöníti az ez alatti tüneteket; kezelés alatt eliminációt, visszavezetést ne kezdjetek, mert nem lesz értékelhető. Allergénnév (pl. „Tej”) esetén a szakasz alatt jelzi, ha mégis került olyan étel, ami tartalmazza vagy nyomokban tartalmazza. Az összevetés az előtte lévő, ugyanolyan hosszú időszakkal történik.</p>
+        <p class="hint" data-i18n="phase.hint">Kezelésnél (pl. antibiotikum-kúra) a riport elkülöníti az ez alatti tüneteket; kezelés alatt eliminációt, visszavezetést ne kezdjetek, mert nem lesz értékelhető. Allergénnév (pl. „Tej”) esetén a szakasz alatt jelzi, ha mégis került olyan étel, ami tartalmazza vagy nyomokban tartalmazza. Az összevetés az előtte lévő, ugyanolyan hosszú időszakkal történik.</p>
         </details>
       </div>
       <div class="card">
         <div class="controls">
-          <label class="field"><span>Időszak</span>
-            <select id="period"><option value="7">Utolsó 7 nap</option><option value="14" selected>Utolsó 14 nap</option><option value="30">Utolsó 30 nap</option><option value="0">Az egész napló</option></select>
+          <label class="field"><span data-i18n="rep.period">Időszak</span>
+            <select id="period"><option value="7" data-i18n="period.7">Utolsó 7 nap</option><option value="14" selected data-i18n="period.14">Utolsó 14 nap</option><option value="30" data-i18n="period.30">Utolsó 30 nap</option><option value="0" data-i18n="period.all">Az egész napló</option></select>
           </label>
-          <label class="field"><span>Tünet az evés után legfeljebb</span>
-            <select id="win"><option value="2">2 órával</option><option value="6" selected>6 órával</option><option value="24">24 órával</option></select>
+          <label class="field"><span data-i18n="window.label">Tünet az evés után legfeljebb</span>
+            <select id="win"><option value="2" data-i18n="window.2">2 órával</option><option value="6" selected data-i18n="window.6">6 órával</option><option value="24" data-i18n="window.24">24 órával</option></select>
           </label>
         </div>
-        <label class="check" id="exclWrap" hidden><input type="checkbox" id="exclTreat" checked> Kezelés alatti napok kihagyása a táblákból</label>
+        <label class="check" id="exclWrap" hidden><input type="checkbox" id="exclTreat" checked> <span data-i18n="sum.exclTreat">Kezelés alatti napok kihagyása a táblákból</span></label>
         <dl class="stats" id="stats"></dl>
-        <p class="note-box">A táblák feltevéseket adnak, nem bizonyítékot. Ellenőrizni elhagyással, majd visszavezetéssel lehet.</p>
-        <details class="fold more" data-fold="howto"><summary>Hogyan olvasd a táblákat?</summary>
-        <p>A számok: ennyiszer követte tünet / ennyiszer fordult elő. Az „Átlag” az összes étkezésé: ami ennél nem gyakoribb, az nem gyanús, akkor sem, ha sokszor előfordult. „Érdemes figyelni” csak az, ami legalább 5 esetből, a kis esetszám bizonytalanságával együtt is az átlag fölött van; a halvány sorok 5-nél kevesebb esetből vannak, ezekből nem lehet következtetni. Kiemelt tétel is lehet véletlen (sok tételt hasonlít össze), az összetevők együtt járnak (glutén, tej, tojás a péksüteményben), és az időablak a napszakot is méri. Ellenőrizni elhagyással, majd visszavezetéssel lehet: ehhez valók a Szakaszok.</p>
+        <p class="note-box" data-i18n="sum.hypothesis">A táblák feltevéseket adnak, nem bizonyítékot. Ellenőrizni elhagyással, majd visszavezetéssel lehet.</p>
+        <details class="fold more" data-fold="howto"><summary data-i18n="sum.howto.title">Hogyan olvasd a táblákat?</summary>
+        <p data-i18n="sum.howto.text">A számok: ennyiszer követte tünet / ennyiszer fordult elő. Az „Átlag” az összes étkezésé: ami ennél nem gyakoribb, az nem gyanús, akkor sem, ha sokszor előfordult. „Érdemes figyelni” csak az, ami legalább 5 esetből, a kis esetszám bizonytalanságával együtt is az átlag fölött van; a halvány sorok 5-nél kevesebb esetből vannak, ezekből nem lehet következtetni. Kiemelt tétel is lehet véletlen (sok tételt hasonlít össze), az összetevők együtt járnak (glutén, tej, tojás a péksüteményben), és az időablak a napszakot is méri. Ellenőrizni elhagyással, majd visszavezetéssel lehet: ehhez valók a Szakaszok.</p>
         </details>
       </div>
       <div class="card">
-        <details class="fold" data-fold="food"><summary><h2>Melyik étel után jelentkezett tünet?</h2><span class="gist" id="gFood"></span></summary>
+        <details class="fold" data-fold="food"><summary><h2 data-i18n="sum.food.title">Melyik étel után jelentkezett tünet?</h2><span class="gist" id="gFood"></span></summary>
         <div class="ftable" id="foodTable"></div>
-        <p class="hint">Ha egy tünetnél megjelöltétek, melyik étkezés után jött, csak az az étel számít. Ha nem, minden étel számít, amit a megadott időablakban ettek előtte.</p>
+        <p class="hint" data-i18n="sum.food.hint">Ha egy tünetnél megjelöltétek, melyik étkezés után jött, csak az az étel számít. Ha nem, minden étel számít, amit a megadott időablakban ettek előtte.</p>
         </details>
       </div>
       <div class="card">
-        <details class="fold" data-fold="alg"><summary><h2>Melyik allergén után jelentkezett tünet?</h2><span class="gist" id="gAlg"></span></summary>
+        <details class="fold" data-fold="alg"><summary><h2 data-i18n="sum.alg.title">Melyik allergén után jelentkezett tünet?</h2><span class="gist" id="gAlg"></span></summary>
         <div class="ftable" id="algTable"></div>
-        <p class="hint">Csak a „tartalmazza” jelölés számít, a nyomokban jelölt allergén nem. Az időablak és a megjelölt étkezés szabálya ugyanaz, mint az ételeknél. Az utolsó, dőlt sor viszonyítás: az allergén nélküli étkezések.</p>
+        <p class="hint" data-i18n="sum.alg.hint">Csak a „tartalmazza” jelölés számít, a nyomokban jelölt allergén nem. Az időablak és a megjelölt étkezés szabálya ugyanaz, mint az ételeknél. Az utolsó, dőlt sor viszonyítás: az allergén nélküli étkezések.</p>
         </details>
       </div>
       <div class="card">
-        <details class="fold" data-fold="src"><summary><h2>Honnan származott az étel?</h2><span class="gist" id="gSrc"></span></summary>
+        <details class="fold" data-fold="src"><summary><h2 data-i18n="sum.src.title">Honnan származott az étel?</h2><span class="gist" id="gSrc"></span></summary>
         <div class="ftable" id="srcTable"></div>
-        <p class="hint">Menzán, étteremben az összetevők gyakran nem ismertek; ha ott gyakoribb a tünet, az összetevőkre érdemes rákérdezni. Vigyázat: a menza egyben iskolanapot is jelent, ezért nem csak az étel különbözik. A dőlt sor az eredet nélküli étkezések.</p>
+        <p class="hint" data-i18n="sum.src.hint">Menzán, étteremben az összetevők gyakran nem ismertek; ha ott gyakoribb a tünet, az összetevőkre érdemes rákérdezni. Vigyázat: a menza egyben iskolanapot is jelent, ezért nem csak az étel különbözik. A dőlt sor az eredet nélküli étkezések.</p>
         </details>
       </div>
       <div class="card">
-        <details class="fold" data-fold="trig"><summary><h2>Egyéb kiváltó tényezők (FODMAP, hisztamin, zsír)</h2><span class="gist" id="gTrig"></span></summary>
+        <details class="fold" data-fold="trig"><summary><h2 data-i18n="rep.trig.title">Egyéb kiváltó tényezők (FODMAP, hisztamin, zsír)</h2><span class="gist" id="gTrig"></span></summary>
         <div class="ftable" id="trigTable"></div>
-        <p class="hint">Nem klasszikus allergének, de érzékeny emésztésnél gyakran okoznak puffadást, hányingert vagy fejfájást.</p>
+        <p class="hint" data-i18n="sum.trig.hint">Nem klasszikus allergének, de érzékeny emésztésnél gyakran okoznak puffadást, hányingert vagy fejfájást.</p>
         </details>
       </div>
       <div class="card">
-        <details class="fold" data-fold="tags"><summary><h2>Gyakori tünetek</h2><span class="gist" id="gTags"></span></summary>
+        <details class="fold" data-fold="tags"><summary><h2 data-i18n="sum.tags.title">Gyakori tünetek</h2><span class="gist" id="gTags"></span></summary>
         <div class="tagcount" id="tagCount"></div>
         </details>
       </div>
       <div class="card">
-        <details class="fold" data-fold="data"><summary><h2>Adatok mentése</h2></summary>
+        <details class="fold" data-fold="data"><summary><h2 data-i18n="backup.title">Adatok mentése</h2></summary>
         <div class="actions">
-          <a class="btn" href="/api/export" download>Teljes mentés letöltése (JSON)</a>
-          <label class="btn">Visszatöltés fájlból<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+          <a class="btn" href="/api/export" download data-i18n="backup.download">Teljes mentés letöltése (JSON)</a>
+          <label class="btn"><span data-i18n="backup.restore">Visszatöltés fájlból</span><input type="file" id="importFile" accept=".json,application/json" hidden></label>
         </div>
         <div id="importResult" hidden></div>
-        <p class="hint">A mentés minden gyerek összes bejegyzését és szakaszát tartalmazza. Visszatöltéskor csak a hiányzó adat kerül be: ami már megvan, kimarad, semmi nem íródik felül és nem törlődik.</p>
+        <p class="hint" data-i18n="backup.hint">A mentés minden gyerek összes bejegyzését és szakaszát tartalmazza. Visszatöltéskor csak a hiányzó adat kerül be: ami már megvan, kimarad, semmi nem íródik felül és nem törlődik.</p>
         </details>
       </div>
     </div>
@@ -189,9 +189,9 @@
 
 <div class="bar" id="bar">
   <div class="bar-in">
-    <button type="button" class="btn primary" id="addMeal">+ Étkezés</button>
-    <button type="button" class="btn sym" id="addSym">+ Tünet</button>
-    <button type="button" class="btn stool" id="addStool">+ Széklet</button>
+    <button type="button" class="btn primary" id="addMeal" data-i18n="bar.meal">+ Étkezés</button>
+    <button type="button" class="btn sym" id="addSym" data-i18n="bar.symptom">+ Tünet</button>
+    <button type="button" class="btn stool" id="addStool" data-i18n="bar.stool">+ Széklet</button>
   </div>
 </div>
 
@@ -202,70 +202,70 @@
   <form id="f" class="panel" novalidate aria-labelledby="sheetTitle">
     <header class="panel-head">
       <h2 id="sheetTitle"></h2>
-      <button type="button" class="icon-btn" data-close aria-label="Bezárás">×</button>
+      <button type="button" class="icon-btn" data-close aria-label="Bezárás" data-i18n-attr="aria-label:form.close">×</button>
     </header>
 
-    <label class="field"><span>Időpont</span><input type="datetime-local" id="fAt" required></label>
+    <label class="field"><span data-i18n="form.at">Időpont</span><input type="datetime-local" id="fAt" required></label>
 
     <div id="mealFields" class="wrap g14">
-      <label class="field"><span>Étel</span><input type="text" id="fFood" list="foodList" autocomplete="off" placeholder="pl. tojásrántotta, párolt sárgarépa"></label>
+      <label class="field"><span data-i18n="col.food">Étel</span><input type="text" id="fFood" list="foodList" autocomplete="off" placeholder="pl. tojásrántotta, párolt sárgarépa" data-i18n-attr="placeholder:form.foodPlaceholder"></label>
       <datalist id="foodList"></datalist>
-      <label class="field"><span>Márka, termék és összetevők</span><textarea id="fBrand" rows="2" placeholder="Gyártó, terméknév, összetevők a csomagolásról, „nyomokban tartalmazhat…”"></textarea></label>
+      <label class="field"><span data-i18n="form.brand">Márka, termék és összetevők</span><textarea id="fBrand" rows="2" placeholder="Gyártó, terméknév, összetevők a csomagolásról, „nyomokban tartalmazhat…”" data-i18n-attr="placeholder:form.brandPlaceholder"></textarea></label>
       <div class="two">
-        <label class="field"><span>Mennyiség</span><input type="text" id="fAmount" autocomplete="off" placeholder="pl. 3 evőkanál"></label>
-        <label class="field"><span>Elkészítés</span>
-          <select id="fPrep"><option value=""></option><option>nyers</option><option>főtt</option><option>párolt</option><option>sült</option><option>pürésített</option><option>egyéb</option></select>
+        <label class="field"><span data-i18n="form.amount">Mennyiség</span><input type="text" id="fAmount" autocomplete="off" placeholder="pl. 3 evőkanál" data-i18n-attr="placeholder:form.amountPlaceholder"></label>
+        <label class="field"><span data-i18n="form.prep">Elkészítés</span>
+          <select id="fPrep"><option value=""></option><option value="nyers" data-i18n-v="prep">nyers</option><option value="főtt" data-i18n-v="prep">főtt</option><option value="párolt" data-i18n-v="prep">párolt</option><option value="sült" data-i18n-v="prep">sült</option><option value="pürésített" data-i18n-v="prep">pürésített</option><option value="egyéb" data-i18n-v="prep">egyéb</option></select>
         </label>
       </div>
-      <fieldset><legend>Honnan származik az étel?</legend><div class="chips" id="srcBox"></div></fieldset>
-      <fieldset><legend>Allergének az ételben (a csomagolás szerint)</legend><div class="chips" id="algBox"></div></fieldset>
-      <fieldset class="trig-group"><legend>Egyéb jellemzők (emésztési triggerek)</legend><div class="chips" id="trigBox"></div></fieldset>
-      <details class="traces"><summary>Nyomokban tartalmazhat</summary><div class="chips" id="trcBox"></div></details>
-      <p class="hint">Glutén: búza, rozs, árpa, zab. Diófélék: mandula, mogyoró, dió, kesudió, pekándió, pisztácia. Tej: a laktózt is beleértve.</p>
-      <label class="check"><input type="checkbox" id="fFirst"> Először kapta ezt az ételt</label>
+      <fieldset><legend data-i18n="form.source">Honnan származik az étel?</legend><div class="chips" id="srcBox"></div></fieldset>
+      <fieldset><legend data-i18n="form.allergens">Allergének az ételben (a csomagolás szerint)</legend><div class="chips" id="algBox"></div></fieldset>
+      <fieldset class="trig-group"><legend data-i18n="form.triggers">Egyéb jellemzők (emésztési triggerek)</legend><div class="chips" id="trigBox"></div></fieldset>
+      <details class="traces"><summary data-i18n="form.traces">Nyomokban tartalmazhat</summary><div class="chips" id="trcBox"></div></details>
+      <p class="hint" data-i18n="form.allergenHint">Glutén: búza, rozs, árpa, zab. Diófélék: mandula, mogyoró, dió, kesudió, pekándió, pisztácia. Tej: a laktózt is beleértve.</p>
+      <label class="check"><input type="checkbox" id="fFirst"> <span data-i18n="form.firstTime">Először kapta ezt az ételt</span></label>
     </div>
 
     <div id="symFields" class="wrap g14" hidden>
-      <fieldset><legend>Tünetek</legend><div id="tagBox"></div></fieldset>
-      <p class="alert" id="redFlag" hidden>Ha ez most is fennáll, hívjátok a 112-t vagy forduljatok azonnal orvoshoz. A naplózás utána is ráér.</p>
-      <label class="field"><span>Más tünet</span><input type="text" id="fOther" autocomplete="off" maxlength="120"></label>
+      <fieldset><legend data-i18n="filter.symptoms">Tünetek</legend><div id="tagBox"></div></fieldset>
+      <p class="alert" id="redFlag" hidden data-i18n="form.redFlag">Ha ez most is fennáll, hívjátok a 112-t vagy forduljatok azonnal orvoshoz. A naplózás utána is ráér.</p>
+      <label class="field"><span data-i18n="form.other">Más tünet</span><input type="text" id="fOther" autocomplete="off" maxlength="120"></label>
       <fieldset>
-        <legend>Mennyire volt erős</legend>
+        <legend data-i18n="form.sev">Mennyire volt erős</legend>
         <div class="sev-radios">
-          <label><input type="radio" name="sev" value="1"><span>Enyhe</span></label>
-          <label><input type="radio" name="sev" value="2"><span>Közepes</span></label>
-          <label><input type="radio" name="sev" value="3"><span>Erős</span></label>
+          <label><input type="radio" name="sev" value="1"><span data-i18n="sev.1">Enyhe</span></label>
+          <label><input type="radio" name="sev" value="2"><span data-i18n="sev.2">Közepes</span></label>
+          <label><input type="radio" name="sev" value="3"><span data-i18n="sev.3">Erős</span></label>
         </div>
       </fieldset>
-      <label class="field"><span>Melyik étkezés után?</span><select id="fRel"></select></label>
+      <label class="field"><span data-i18n="form.rel">Melyik étkezés után?</span><select id="fRel"></select></label>
       <p class="hint" id="delayInfo"></p>
-      <label class="field"><span>Meddig tartott</span>
-        <select id="fDur"><option value=""></option><option>még tart</option><option>15 percnél rövidebb</option><option>15–60 perc</option><option>1–3 óra</option><option>3 óránál hosszabb</option><option>egy napnál tovább</option></select>
+      <label class="field"><span data-i18n="form.duration">Meddig tartott</span>
+        <select id="fDur"><option value=""></option><option value="még tart" data-i18n-v="dur">még tart</option><option value="15 percnél rövidebb" data-i18n-v="dur">15 percnél rövidebb</option><option value="15–60 perc" data-i18n-v="dur">15–60 perc</option><option value="1–3 óra" data-i18n-v="dur">1–3 óra</option><option value="3 óránál hosszabb" data-i18n-v="dur">3 óránál hosszabb</option><option value="egy napnál tovább" data-i18n-v="dur">egy napnál tovább</option></select>
       </label>
-      <label class="field"><span>Mit tettetek?</span><input type="text" id="fAction" autocomplete="off" placeholder="pl. gyógyszer (amit az orvos javasolt), orvost hívtatok"></label>
+      <label class="field"><span data-i18n="form.action">Mit tettetek?</span><input type="text" id="fAction" autocomplete="off" placeholder="pl. gyógyszer (amit az orvos javasolt), orvost hívtatok" data-i18n-attr="placeholder:form.actionPlaceholder"></label>
     </div>
 
     <div id="stoolFields" class="wrap g14" hidden>
-      <label class="field"><span>Állag (Bristol-skála)</span>
+      <label class="field"><span data-i18n="form.bristol">Állag (Bristol-skála)</span>
         <select id="fBristol">
-          <option value="">válassz…</option>
-          <option value="1">1 – Kemény, különálló bogyók (székrekedés)</option>
-          <option value="2">2 – Hurka alakú, de darabos / rögös</option>
-          <option value="3">3 – Hurka alakú, repedezett felszínű (normál)</option>
-          <option value="4">4 – Sima, puha, kolbász alakú (ideális)</option>
-          <option value="5">5 – Puha, jól elkülönülő darabok (hasmenés felé)</option>
-          <option value="6">6 – Pépes, szaggatott szélű darabok (hasmenés)</option>
-          <option value="7">7 – Teljesen folyékony (hasmenés)</option>
+          <option value="" data-i18n="form.choose">válassz…</option>
+          <option value="1" data-i18n="form.bristol.1">1 – Kemény, különálló bogyók (székrekedés)</option>
+          <option value="2" data-i18n="form.bristol.2">2 – Hurka alakú, de darabos / rögös</option>
+          <option value="3" data-i18n="form.bristol.3">3 – Hurka alakú, repedezett felszínű (normál)</option>
+          <option value="4" data-i18n="form.bristol.4">4 – Sima, puha, kolbász alakú (ideális)</option>
+          <option value="5" data-i18n="form.bristol.5">5 – Puha, jól elkülönülő darabok (hasmenés felé)</option>
+          <option value="6" data-i18n="form.bristol.6">6 – Pépes, szaggatott szélű darabok (hasmenés)</option>
+          <option value="7" data-i18n="form.bristol.7">7 – Teljesen folyékony (hasmenés)</option>
         </select>
       </label>
-      <p class="hint">1–2 székrekedés, 3–4 normál, 5–7 hasmenés felé. Csak a kóros állag számít tünetnek az összesítőben. Ha vér vagy nyálka is volt, azt tünetként is rögzítsd.</p>
+      <p class="hint" data-i18n="form.bristolHint">1–2 székrekedés, 3–4 normál, 5–7 hasmenés felé. Csak a kóros állag számít tünetnek az összesítőben. Ha vér vagy nyálka is volt, azt tünetként is rögzítsd.</p>
     </div>
 
-    <label class="field"><span>Megjegyzés</span><textarea id="fNotes" rows="2"></textarea></label>
+    <label class="field"><span data-i18n="common.notes">Megjegyzés</span><textarea id="fNotes" rows="2"></textarea></label>
     <p class="error" id="formError" role="alert" hidden></p>
     <div class="panel-actions">
-      <button type="button" class="btn" data-close>Mégsem</button>
-      <button type="submit" class="btn primary" id="saveBtn">Mentés</button>
+      <button type="button" class="btn" data-close data-i18n="common.cancel">Mégsem</button>
+      <button type="submit" class="btn primary" id="saveBtn" data-i18n="common.save">Mentés</button>
     </div>
   </form>
 </div>
