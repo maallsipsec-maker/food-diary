@@ -67,6 +67,20 @@ try:
         assert pg.inner_text("#tabLog") == "Tagebuch" and pg.input_value("#langSel") == "de"
         pg.goto(B + "/#riport"); pg.wait_for_selector("#repDoc h1")
         assert "Ernährungs- und Symptomtagebuch" in pg.inner_text("#repDoc")
+        # a riportban is váltható (ott a fejléc rejtve van), és a riport nézet marad
+        assert pg.is_visible("#rLang") and pg.is_hidden("#langSel")
+        pg.select_option("#rLang", "en")
+        pg.wait_for_function("document.documentElement.lang==='en'"); pg.wait_for_selector("#repDoc h1")
+        assert "Food & Symptom Diary" in pg.inner_text("#repDoc") and "#riport" in pg.url
+        # megosztó link (orvos): ott is van választó
+        sh = post("/api/shares", {"days": 1, "profile": st["profiles"][0]["id"]})
+        doc = ctx.new_page(); doc.goto(B + "/r/" + sh["token"]); doc.wait_for_selector("#repDoc h1")
+        doc.select_option("#rLang", "es")
+        doc.wait_for_function("document.documentElement.lang==='es'"); doc.wait_for_selector("#repDoc h1")
+        assert "Diario de comidas y síntomas" in doc.inner_text("#repDoc") and "/r/" in doc.url
+        doc.close()
+        pg.goto(B + "/#naplo"); pg.select_option("#langSel", "de")
+        pg.wait_for_function("document.documentElement.lang==='de'"); pg.wait_for_selector("#log article")
 
         # spanyol, majd vissza magyarra
         pg.goto(B + "/#naplo"); pg.select_option("#langSel", "es")

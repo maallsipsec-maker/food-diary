@@ -60,13 +60,14 @@ export function tv(kind,value){
   return s===undefined?value:s;
 }
 
-// Nyelvválasztó (<select>): csak akkor látszik, ha egynél több szótár van. Váltáskor újratölt.
+// Nyelvválasztó (<select data-lang-sel>, a fejlécben és a riport eszköztárán): csak akkor látszik, ha egynél
+// több szótár van (ha .field-ben van, az egész mező). A kis (.lang-sel) választó kódot mutat, a többi a nyelv nevét.
+// Váltáskor újratölt.
 export function mountLangSel(sel){
-  if(!sel) return;
-  const codes=Object.keys(LANGS);
-  sel.hidden=codes.length<2;
-  if(sel.hidden) return;
-  sel.replaceChildren(...codes.map(c=>{ const o=document.createElement('option'); o.value=c; o.textContent=c.toUpperCase(); o.title=LANGS[c]; return o; }));
+  const codes=Object.keys(LANGS), box=sel.closest('.field')||sel;
+  box.hidden=codes.length<2;
+  if(box.hidden) return;
+  sel.replaceChildren(...codes.map(c=>{ const o=document.createElement('option'); o.value=c; o.textContent=sel.classList.contains('lang-sel')?c.toUpperCase():LANGS[c]; o.title=LANGS[c]; return o; }));
   sel.value=cur;
   sel.addEventListener('change',()=>{ setLang(sel.value); location.reload(); });
 }
@@ -76,7 +77,7 @@ export function mountLangSel(sel){
 export function applyDom(root){
   root=root||document;
   for(const el of root.querySelectorAll('[data-i18n]')) el.textContent=t(el.dataset.i18n);
-  mountLangSel(root.querySelector('#langSel'));
+  root.querySelectorAll('select[data-lang-sel]').forEach(mountLangSel);
   for(const el of root.querySelectorAll('[data-i18n-v]')) el.textContent=tv(el.dataset.i18nV,el.value);
   for(const el of root.querySelectorAll('[data-i18n-attr]'))
     for(const pair of el.dataset.i18nAttr.split(';')){
