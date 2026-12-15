@@ -2,6 +2,8 @@
 
 **Magyar lent.**
 
+Android client by [@maallsipsec-maker](https://github.com/maallsipsec-maker).
+
 A companion Android app for the Food & Symptom Diary server. It is not standalone: it pairs with your own server (HTTPS only) and keeps a local copy, so meals, symptoms, stool and phases can be logged without a connection. Pending changes are uploaded automatically when the network returns (`POST /api/sync`); statistics, the doctor's report and share links open in the server's web UI.
 
 - **Build:** the `Android APK` GitHub Actions workflow builds a debug APK whenever `android/` changes (download it from the run's *Artifacts*), and attaches it to every published release. Locally: `gradle assembleDebug` in this folder (JDK 17, Android SDK 34).
@@ -12,6 +14,8 @@ A companion Android app for the Food & Symptom Diary server. It is not standalon
 - UI in Hungarian only for now.
 
 ---
+
+Az Android klienst [@maallsipsec-maker](https://github.com/maallsipsec-maker) készítette.
 
 Kísérő Android-alkalmazás a naplószerverhez. Önmagában nem működik: a saját szerveredhez párosítod (csak HTTPS), és helyi másolatot tart, így kapcsolat nélkül is rögzíthető étkezés, tünet, széklet és szakasz. A függő változásokat a hálózat visszatérésekor magától feltölti (`POST /api/sync`); a statisztika, az orvosi riport és a megosztó link a szerver webes felületén nyílik.
 
