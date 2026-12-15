@@ -340,9 +340,12 @@ class Handler(BaseHTTPRequestHandler):
                         if row["exp"] >= now and row["user"] in USERS:
                             return row["user"]
                         c.execute("DELETE FROM sessions WHERE th=?", (th,))
-            # 2. HTTP Basic fallback (pl. API szkriptekhez)
+            # 2. HTTP Basic tartalék, csak szkripteknek (curl, Home Assistant stb.). Böngészőből nem fogadjuk el:
+            #    a korábbi Basic belépés adatait a böngésző eltárolja és minden kéréshez magától hozzáteszi,
+            #    így kilépés után azonnal visszaléptetné. A böngésző minden kéréshez küld Sec-Fetch-* fejlécet,
+            #    a szkriptek nem.
             h = self.headers.get("Authorization", "")
-            if h.startswith("Basic "):
+            if h.startswith("Basic ") and not self.headers.get("Sec-Fetch-Site"):
                 try:
                     name, _, pw = base64.b64decode(h[6:]).decode("utf-8").partition(":")
                 except Exception:

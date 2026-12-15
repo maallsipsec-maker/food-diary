@@ -5,14 +5,14 @@ from playwright.sync_api import sync_playwright
 
 PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = tempfile.mkdtemp(prefix="naplo-test-")
-env = dict(os.environ, DB_PATH=T + "/t.db", PORT="18098", HOST="127.0.0.1", AUTH_USERS="anna:pw1,bela:jelszo:kettospont")
+env = dict(os.environ, DB_PATH=T + "/t.db", PORT="18100", HOST="127.0.0.1", AUTH_USERS="anna:pw1,bela:jelszo:kettospont")
 env.pop("TRUST_PROXY_USER_HEADER", None); env.pop("TRUSTED_PROXIES", None)
-B = "http://127.0.0.1:18098"
+B = "http://127.0.0.1:18100"
 
 
 def req(method, path, body=None, headers=None):
     """Átirányítást nem követ; (státusz, fejlécek, törzs)."""
-    c = http.client.HTTPConnection("127.0.0.1", 18098, timeout=5)
+    c = http.client.HTTPConnection("127.0.0.1", 18100, timeout=5)
     h = dict(headers or {})
     data = None
     if body is not None:
@@ -109,11 +109,25 @@ try:
         pg.click("#togglePw"); assert pg.get_attribute("#loginPass", "type") == "text"
         pg.fill("#loginPass", "pw1"); pg.click("#loginBtn")
         pg.wait_for_selector("#addMeal")
-        assert pg.is_visible("#btnLogout")
+        pg.wait_for_selector("#btnLogout")   # az adatok betöltése után jelenik meg
         pg.reload(); pg.wait_for_selector("#addMeal")                    # a session megmarad
         pg.click("#btnLogout"); pg.wait_for_url("**/login")
         pg.goto(B + "/"); pg.wait_for_url("**/login")
         assert not errs, errs
+
+        # a böngésző a korábbi Basic belépés adatait magától minden kéréshez hozzáteszi (régi verzióból
+        # megmaradt): ettől nem léphet be, és kilépés után sem léptetheti vissza
+        ctx = br.new_context(viewport={"width": 390, "height": 800},
+                             extra_http_headers={"Authorization": "Basic " + base64.b64encode(b"anna:pw1").decode()})
+        pg = ctx.new_page()
+        pg.goto(B + "/"); pg.wait_for_url("**/login")
+        assert pg.evaluate("fetch('/api/state').then(r=>r.status)") == 401
+        pg.fill("#loginUser", "anna"); pg.fill("#loginPass", "pw1"); pg.click("#loginBtn")
+        pg.wait_for_selector("#addMeal")
+        pg.click("#btnLogout"); pg.wait_for_url("**/login")
+        pg.wait_for_timeout(500)
+        assert pg.url.endswith("/login") and pg.is_visible("#loginForm"), pg.url   # nem léptette vissza
+        pg.goto(B + "/"); pg.wait_for_url("**/login")
         br.close()
 finally:
     srv.terminate()
