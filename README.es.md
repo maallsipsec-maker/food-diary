@@ -2,7 +2,7 @@
 
 [English](README.md) · [Magyar](README.hu.md) · [Deutsch](README.de.md) · **Español**
 
-Una pequeña aplicación web autoalojada para que las familias registren las comidas, los síntomas y las deposiciones de un niño y entreguen al médico un resumen claro. Interfaz en español, inglés, húngaro y alemán.
+Una pequeña aplicación web autoalojada para que las familias registren las comidas, los síntomas y las deposiciones de un niño y entreguen al médico un resumen claro. Interfaz en español, inglés, húngaro, alemán, francés, polaco y chino.
 
 - Comidas con ingredientes, los 14 alérgenos de la UE, desencadenantes digestivos (FODMAP, histamina, grasa…) y origen de la comida
 - Síntomas con intensidad, duración y la comida tras la que aparecieron; heces según la escala de Bristol
@@ -105,17 +105,17 @@ docker compose exec naplo python -c "import sqlite3;s=sqlite3.connect('/data/nap
 
 ## Idiomas
 
-Español, inglés, húngaro y alemán. La interfaz sigue el idioma del navegador (húngaro si no hay diccionario para él) y se puede cambiar en la cabecera, en la página de inicio de sesión y en el informe; la elección se guarda por navegador.
+Español, inglés, húngaro, alemán, francés, polaco y chino. La interfaz sigue el idioma del navegador (húngaro si no hay diccionario para él) y se puede cambiar en la cabecera, en la página de inicio de sesión y en el informe; la elección se guarda por navegador.
 
 Los valores guardados (alérgenos, síntomas, desencadenantes, origen, preparación, duración) permanecen en húngaro en la base de datos, así que cambiar de idioma nunca afecta a los registros existentes; solo se traduce cómo se muestran.
 
 Añadir un idioma:
 
-1. Copia `static/js/lang/hu.js` como, por ejemplo, `fr.js` y traduce los textos. Las claves y los parámetros como `{n}` se mantienen; `_locale` define el formato de fecha (p. ej. `fr-FR`).
-2. Los plurales pueden darse como objeto en una línea: `"log.count.meals": {"one": "{n} repas", "other": "{n} repas"}`.
-3. Los valores guardados se traducen con claves como `"v.alg.Tej": "Lait"`; `python3 tools/i18n_check.py hu` muestra la lista completa.
-4. En `static/js/i18n.js`: `import fr from './lang/fr.js';` y añádelo a `DICTS` y `LANGS`.
-5. `python3 tools/i18n_check.py fr` indica lo que aún falta. Las claves que faltan se muestran en húngaro.
+1. Copia `static/js/lang/hu.js` como, por ejemplo, `it.js` y traduce los textos. Las claves y los parámetros como `{n}` se mantienen; `_locale` define el formato de fecha (p. ej. `it-IT`).
+2. Los plurales pueden darse como objeto en una línea: `"log.count.meals": {"one": "{n} pasto", "other": "{n} pasti"}`.
+3. Los valores guardados se traducen con claves como `"v.alg.Tej": "Latte"`; `python3 tools/i18n_check.py hu` muestra la lista completa.
+4. En `static/js/i18n.js`: `import it from './lang/it.js';` y añádelo a `DICTS` y `LANGS`.
+5. `python3 tools/i18n_check.py it` indica lo que aún falta. Las claves que faltan se muestran en húngaro.
 
 Los textos generados por el servidor (página de enlace caducado, errores de la API) están en húngaro; la página de inicio de sesión traduce los errores según el código de estado.
 

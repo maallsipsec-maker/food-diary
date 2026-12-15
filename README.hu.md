@@ -2,7 +2,7 @@
 
 [English](README.md) · **Magyar** · [Deutsch](README.de.md) · [Español](README.es.md)
 
-Önhosztolt webes napló gyerekek étkezéséről, tüneteiről és székletéről, orvosnak átadható összesítővel és riporttal. Felület: magyar, angol, német, spanyol.
+Önhosztolt webes napló gyerekek étkezéséről, tüneteiről és székletéről, orvosnak átadható összesítővel és riporttal. Felület: magyar, angol, német, spanyol, francia, lengyel, kínai.
 
 > **Fontos:** a napló gyakorisági kimutatást ad, nem diagnózist, és nem helyettesíti az orvost. Ételt vagy ételcsoportot csak orvossal (allergológus, gasztroenterológus) egyeztetve hagyjatok el: a korai kihagyás elronthatja a vizsgálati eredményeket. Akut tüneteknél (légzési nehézség, arc- vagy nyelvduzzanat, ismétlődő hányás, aluszékonyság) azonnal hívjátok a 112-t.
 
@@ -25,7 +25,7 @@ static/js/share.js        megosztó link + QR
 static/js/form.js         rögzítő/szerkesztő űrlap
 static/js/util.js         DOM- és dátumsegédek
 static/js/i18n.js         többnyelvűség: t(), tv(), applyDom()
-static/js/lang/*.js       szótárak: hu (alap), en, de, es
+static/js/lang/*.js       szótárak: hu (alap), en, de, es, fr, pl, zh
 static/js/vendor/qrcode.js  QR-kód generátor (Kazuhiko Arase, MIT)
 tests/                    e2e tesztek: sh tests/run.sh
 tools/build-deploy.sh     bemásolható frissítő script előállítása
@@ -136,16 +136,16 @@ Ha a reverse proxy végzi a belépést (Authelia stb.), a `/r/*` és az `/api/sh
 
 ## Nyelvek
 
-Magyar, angol, német és spanyol. Alapból a böngésző nyelvét választja (ha nincs hozzá szótár, magyar); a fejlécben és a
+Magyar, angol, német, spanyol, francia, lengyel és kínai. Alapból a böngésző nyelvét választja (ha nincs hozzá szótár, magyar); a fejlécben és a
 bejelentkező oldalon lévő választóval átállítható, böngészőnként megjegyzi. A szótárak a `static/js/lang/` mappában vannak.
 
 Új nyelv:
 
-1. `static/js/lang/hu.js` másolása pl. `fr.js` néven, a szövegek fordítása. A kulcsok és a `{n}`-szerű paraméterek maradnak; az `_locale` a dátumformátumot adja (pl. `fr-FR`).
-2. Többes számnál az érték lehet objektum a nyelv szabályai szerinti alakokkal: `"log.count.meals": {"one": "{n} repas", "other": "{n} repas"}` (egy sorban).
-3. A tárolt értékek (allergén, tünet, tényező, eredet, elkészítés, tartam) az adatbázisban magyarul maradnak, így a nyelvváltás a régi bejegyzéseket nem érinti. A megjelenített nevük `"v.alg.Tej": "Lait"` formában adható meg; a teljes lista: `python3 tools/i18n_check.py hu`.
-4. `static/js/i18n.js`: `import fr from './lang/fr.js';`, majd a `DICTS` és a `LANGS` bővítése.
-5. `python3 tools/i18n_check.py fr` kiírja, mi hiányzik még. Hiányzó kulcsnál a magyar szöveg jelenik meg.
+1. `static/js/lang/hu.js` másolása pl. `it.js` néven, a szövegek fordítása. A kulcsok és a `{n}`-szerű paraméterek maradnak; az `_locale` a dátumformátumot adja (pl. `it-IT`).
+2. Többes számnál az érték lehet objektum a nyelv szabályai szerinti alakokkal: `"log.count.meals": {"one": "{n} pasto", "other": "{n} pasti"}` (egy sorban).
+3. A tárolt értékek (allergén, tünet, tényező, eredet, elkészítés, tartam) az adatbázisban magyarul maradnak, így a nyelvváltás a régi bejegyzéseket nem érinti. A megjelenített nevük `"v.alg.Tej": "Latte"` formában adható meg; a teljes lista: `python3 tools/i18n_check.py hu`.
+4. `static/js/i18n.js`: `import it from './lang/it.js';`, majd a `DICTS` és a `LANGS` bővítése.
+5. `python3 tools/i18n_check.py it` kiírja, mi hiányzik még. Hiányzó kulcsnál a magyar szöveg jelenik meg.
 
 A szerver saját szövegei (lejárt megosztó link oldala, API-hibák) magyarok maradnak; a bejelentkező oldal a hibakód alapján fordít.
 
