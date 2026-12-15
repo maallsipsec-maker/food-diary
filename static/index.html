@@ -12,29 +12,33 @@
 <body>
 <div class="wrap" id="app">
   <header class="head" id="mainHead">
-    <div class="head-row">
-      <div class="title-row">
-        <h1>Étkezés- és tünetnapló</h1>
-        <div id="themeSel" class="theme-sel" role="group" aria-label="Téma">
-          <button type="button" data-t="" title="Automatikus (rendszer szerint)" aria-label="Automatikus téma" aria-pressed="true"><span aria-hidden="true" class="t-a">A</span></button>
-          <button type="button" data-t="light" title="Világos" aria-label="Világos téma" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
-          <button type="button" data-t="dark" title="Sötét" aria-label="Sötét téma" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
-        </div>
+    <div class="head-top">
+      <h1>Étkezés- és tünetnapló</h1>
+      <div id="themeSel" class="theme-sel" role="group" aria-label="Téma">
+        <button type="button" data-t="" title="Automatikus (rendszer szerint)" aria-label="Automatikus téma" aria-pressed="true"><span aria-hidden="true" class="t-a">A</span></button>
+        <button type="button" data-t="light" title="Világos" aria-label="Világos téma" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
+        <button type="button" data-t="dark" title="Sötét" aria-label="Sötét téma" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
       </div>
-      <div class="who-field" id="profileBox">
-        <div class="prof-row">
-          <select id="profSel" aria-label="Gyerek"></select>
+    </div>
+
+    <div class="who-field" id="profileBox">
+      <div class="prof-row">
+        <select id="profSel" aria-label="Gyerek"></select>
+        <div class="prof-actions">
           <button type="button" class="link" id="profRename">Átnevezés</button>
           <button type="button" class="link" id="profNew">+ Új profil</button>
           <button type="button" class="link danger" id="profDel" hidden>Törlés</button>
         </div>
-        <form class="prof-row" id="profForm" hidden>
-          <input type="text" id="profName" maxlength="40" autocomplete="off" aria-label="Profil neve" placeholder="Becenév">
+      </div>
+      <form class="prof-row" id="profForm" hidden>
+        <input type="text" id="profName" maxlength="40" autocomplete="off" aria-label="Profil neve" placeholder="Becenév">
+        <div class="prof-actions">
           <button type="submit" class="btn primary">Mentés</button>
           <button type="button" class="btn" id="profCancel">Mégsem</button>
-        </form>
-      </div>
+        </div>
+      </form>
     </div>
+
     <p class="sos"><b>Azonnali ellátás kell, nem napló:</b> légzési nehézség, arc-, ajak- vagy nyelvduzzanat, ismétlődő hányás, nagyon aluszékony vagy elájult a gyerek. Hívjátok a 112-t. A bejegyzés utána is ráér.</p>
   </header>
 

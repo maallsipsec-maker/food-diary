@@ -71,6 +71,8 @@ try:
         # összecsukva indul, a fejlécben egy soros összefoglaló
         assert not pg.eval_on_selector("details[data-fold=alg]", "e=>e.open")
         assert pg.inner_text("#gAlg") == "érdemes figyelni: Szezámmag", pg.inner_text("#gAlg")
+        assert pg.inner_text("#gSrc") == "nincs kiemelt eredet (2)", pg.inner_text("#gSrc")
+        assert pg.inner_text("#gTrig") == "nincs adat", pg.inner_text("#gTrig")      # minden kártya kap összefoglalót
         assert pg.inner_text("#gPhases") == "1 lezárt", pg.inner_text("#gPhases")   # a szakasz már véget ért
         pg.click("details[data-fold=alg] > summary"); pg.click("details[data-fold=food] > summary")
         row = lambda tbl, name: pg.locator("%s .frow:has-text('%s')" % (tbl, name)).inner_text().split()

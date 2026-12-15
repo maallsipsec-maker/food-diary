@@ -39,7 +39,10 @@ export function renderSummary(){
   countTable($('#srcTable'),'Ebben az időszakban nincs étkezés a naplóban.',['Eredet','Előfordult','Tünet követte'],d.sourceList);
   countTable($('#trigTable'),'Ebben az időszakban nincs egyéb kiváltó tényező megjelölve.',['Tényező','Előfordult','Tünet követte'],d.trigList);
   gist('#gFood',d.foodList,'étel'); gist('#gAlg',d.algList,'allergén');
-  gist('#gSrc',d.sourceList.filter(x=>!x.control),'eredet'); gist('#gTrig',d.trigList,'tényező');
+  const srcRows=d.sourceList.filter(x=>!x.control);
+  gist('#gSrc',srcRows,'eredet');
+  if(!srcRows.length&&d.sourceList.length) $('#gSrc').textContent='nincs megadva eredet';   // csak „Nincs megadva” sor van
+  gist('#gTrig',d.trigList,'tényező');
   $('#gTags').textContent=d.tagList.slice(0,3).map(([t,n])=>t+' '+n+'×').join(', ')||'nincs tünet';
   const tc=$('#tagCount'); tc.replaceChildren();
   if(!d.tagList.length) tc.append(h('p',{class:'hint'},'Ebben az időszakban nincs tünet a naplóban.'));
