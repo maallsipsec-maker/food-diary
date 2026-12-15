@@ -119,7 +119,7 @@ try:
         except Exception: time.sleep(0.2)
     with sync_playwright() as p:
         br = p.chromium.launch()
-        pg = br.new_page(viewport={"width": 390, "height": 800})
+        pg = br.new_page(locale="hu-HU", viewport={"width": 390, "height": 800})
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(B + "/")
@@ -147,7 +147,7 @@ try:
 
         # a böngésző a korábbi Basic belépés adatait magától minden kéréshez hozzáteszi (régi verzióból
         # megmaradt): ettől nem léphet be, és kilépés után sem léptetheti vissza
-        ctx = br.new_context(viewport={"width": 390, "height": 800},
+        ctx = br.new_context(locale="hu-HU", viewport={"width": 390, "height": 800},
                              extra_http_headers={"Authorization": "Basic " + base64.b64encode(b"anna:pw1").decode()})
         pg = ctx.new_page()
         pg.goto(B + "/"); pg.wait_for_url("**/login")
@@ -159,7 +159,7 @@ try:
         assert pg.url.endswith("/login") and pg.is_visible("#loginForm"), pg.url   # nem léptette vissza
         pg.goto(B + "/"); pg.wait_for_url("**/login")
         # minden eszközről: a másik böngészőben (másik munkamenet) is kilép
-        c1, c2 = br.new_context(), br.new_context()
+        c1, c2 = br.new_context(locale="hu-HU"), br.new_context(locale="hu-HU")
         p1, p2 = c1.new_page(), c2.new_page()
         for pp in (p1, p2):
             pp.goto(B + "/login"); pp.fill("#loginUser", "anna"); pp.fill("#loginPass", "pw1"); pp.click("#loginBtn")

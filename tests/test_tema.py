@@ -14,7 +14,7 @@ try:
         except Exception: time.sleep(0.2)
     with sync_playwright() as p:
         br = p.chromium.launch()
-        ctx = br.new_context(http_credentials={"username": "anna", "password": "pw1"}, color_scheme="light")
+        ctx = br.new_context(locale="hu-HU", http_credentials={"username": "anna", "password": "pw1"}, color_scheme="light")
         pg = ctx.new_page()
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))

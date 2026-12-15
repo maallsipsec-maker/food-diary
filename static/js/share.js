@@ -26,7 +26,7 @@ async function renderShare(newLink){
   catch(_){ box.replaceChildren(h('p',{class:'note'},t('share.loadFailed'))); return; }
   const sel=h('select',{id:'shDays'},h('option',{value:'1'},t('share.days1')),h('option',{value:'7',selected:true},t('share.days7')),h('option',{value:'30'},t('share.days30')));
   const out=[
-    h('p',{class:'note'},t('share.warn',{child:S.childName?S.childName+' ':''})),
+    h('p',{class:'note'},S.childName?t('share.warnNamed',{child:S.childName}):t('share.warn')),
     h('div',{class:'row'},h('label',{class:'field'},h('span',null,t('share.valid')),sel),
       h('button',{type:'button',class:'btn primary',onclick:async()=>{
         try{ const r=await api('POST','/api/shares',{days:Number(sel.value),profile:S.profile}); renderShare({url:location.origin+'/r/'+r.token,exp:r.exp}); }

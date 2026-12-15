@@ -15,7 +15,7 @@ try:
     with sync_playwright() as p:
         br = p.chromium.launch()
         for scheme in ("light", "dark"):
-            pg = br.new_page(viewport={"width": 1000, "height": 900}, color_scheme=scheme, device_scale_factor=2)
+            pg = br.new_page(locale="hu-HU", viewport={"width": 1000, "height": 900}, color_scheme=scheme, device_scale_factor=2)
             pg.on("pageerror", lambda x: errors.append(str(x)))
             pg.on("console", lambda x: errors.append(x.text) if x.type == "error" else None)
             pg.goto(B + "/#riport"); pg.wait_for_selector("#btnShare")

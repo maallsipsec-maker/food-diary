@@ -32,7 +32,7 @@ try:
     errors = []
     with sync_playwright() as p:
         br = p.chromium.launch()
-        pg = br.new_page(viewport={"width": 1000, "height": 900})
+        pg = br.new_page(locale="hu-HU", viewport={"width": 1000, "height": 900})
         pg.on("console", lambda x: errors.append(x.text) if x.type == "error" else None)
         pg.on("pageerror", lambda x: errors.append(str(x)))
         pg.goto(B + "/")

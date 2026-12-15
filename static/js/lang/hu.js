@@ -33,6 +33,7 @@ export default {
   "theme.light.label": "Világos téma",
   "theme.dark.title": "Sötét",
   "theme.dark.label": "Sötét téma",
+  "lang.label": "Nyelv",
 
   // ---- Kilépés
   "logout.button": "Kilépés",
@@ -367,7 +368,7 @@ export default {
   "share.days1": "1 napig",
   "share.days7": "7 napig",
   "share.days30": "30 napig",
-  "share.warn": "A link birtokában bárki megnézheti {child}riportját belépés nélkül, de csak olvasásra, és csak ennek a gyereknek az adatait. Egészségügyi adat: csak az orvosnak add át, és a vizit után vond vissza.",
+  "share.warn": "A link birtokában bárki megnézheti a riportot belépés nélkül, de csak olvasásra, és csak ennek a gyereknek az adatait. Egészségügyi adat: csak az orvosnak add át, és a vizit után vond vissza.",
   "share.valid": "Érvényes",
   "share.createFailed": "A link létrehozása nem sikerült.",
   "share.create": "Új link létrehozása",
@@ -379,6 +380,7 @@ export default {
   "share.revoke": "Visszavonás",
   "share.none": "Nincs aktív link.",
   "share.gone": "Ez a link lejárt, vagy visszavonták. Kérj újat attól, aki küldte.",
+  "share.warnNamed": "A link birtokában bárki megnézheti {child} riportját belépés nélkül, de csak olvasásra, és csak ennek a gyereknek az adatait. Egészségügyi adat: csak az orvosnak add át, és a vizit után vond vissza.",
 
   // ---- Mentés, visszatöltés
   "backup.kind.profiles": "profil",

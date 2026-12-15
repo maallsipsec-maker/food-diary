@@ -159,6 +159,15 @@ button,input,select,textarea{font:inherit; color:inherit}
   box-shadow:var(--shadow-sm);
 }
 .theme-sel .t-a{font-weight:700; font-size:12.5px; line-height:1}
+select.lang-sel{
+  width:auto; flex:none;
+  height:36px; padding:0 10px;
+  border:1px solid var(--line); border-radius:999px;
+  background:var(--surface); color:var(--muted);
+  box-shadow:var(--shadow-sm);
+  font-size:12.5px; font-weight:700; cursor:pointer;
+}
+select.lang-sel:hover{color:var(--ink)}
 
 .logout-btn{
   width:36px; height:36px;

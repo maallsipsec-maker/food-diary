@@ -76,7 +76,7 @@ try:
     errors = []
     with sync_playwright() as p:
         br = p.chromium.launch()
-        ctx = br.new_context(accept_downloads=True)
+        ctx = br.new_context(locale="hu-HU", accept_downloads=True)
         pg = ctx.new_page()
         pg.add_init_script(OPEN_FOLDS)   # az összesítő kártyái nyitva
         pg.on("console", lambda x: errors.append(x.text) if x.type == "error" else None)

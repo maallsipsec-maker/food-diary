@@ -52,7 +52,7 @@ try:
     with sync_playwright() as p:
         br = p.chromium.launch()
         # 1) böngésző belépés nélkül (új kontextus, nincs Authorization): a link működik
-        ctx = br.new_context(viewport={"width": 1000, "height": 900})
+        ctx = br.new_context(locale="hu-HU", viewport={"width": 1000, "height": 900})
         pg = ctx.new_page()
         pg.on("console", lambda x: errors.append(x.text) if x.type == "error" else None)
         pg.on("pageerror", lambda x: errors.append(str(x)))
@@ -67,7 +67,7 @@ try:
         pg.close(); ctx.close()
         # 2) belépett felület: link létrehozás, másolás-mező, lista, visszavonás
         # a böngésző bejelentkező oldalon lép be (session süti); a sütit a kontextus megtartja
-        ctx = br.new_context(viewport={"width": 1000, "height": 900})
+        ctx = br.new_context(locale="hu-HU", viewport={"width": 1000, "height": 900})
         r = ctx.request.post(B + "/api/login", data={"username": "anna", "password": "pw1", "remember": True})
         assert r.ok, r.status
         pg = ctx.new_page()
@@ -100,7 +100,7 @@ try:
     assert call("/api/shares")[1]["shares"] == []
     # lejárt/visszavont link a böngészőben
     with sync_playwright() as p:
-        br = p.chromium.launch(); pg = br.new_page()
+        br = p.chromium.launch(); pg = br.new_page(locale="hu-HU")
         pg.goto(B + "/r/" + tok); pg.wait_for_selector(".alert")
         assert "lejárt" in pg.inner_text("body"); br.close()
     # a szerver már a HTML-nél 404-et ad lejárt / ismeretlen / hibás formájú tokenre

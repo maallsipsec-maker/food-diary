@@ -7,9 +7,12 @@
 //   2. Itt: import xx from './lang/xx.js'; és a DICTS-be: xx, a LANGS-ba: xx:'Nyelv neve'.
 //   A hiányzó kulcs magyarul jelenik meg, és a konzolban figyelmeztetés jön.
 import hu from './lang/hu.js';
+import en from './lang/en.js';
+import de from './lang/de.js';
+import es from './lang/es.js';
 
-const DICTS={hu};
-export const LANGS={hu:'Magyar'};
+const DICTS={hu,en,de,es};
+export const LANGS={hu:'Magyar',en:'English',de:'Deutsch',es:'Español'};
 const KEY='naplo.lang';
 const FALLBACK='hu';
 
@@ -32,8 +35,9 @@ export function setLang(l){
 }
 
 const warned=new Set();
-// t('kulcs',{n:3}) -> szöveg; a {n} helyére a paraméter kerül. Egy szótárbejegyzés függvény is lehet
-// (pl. többes számhoz más nyelveken): (p)=>p.n===1?'1 day':p.n+' days'.
+// t('kulcs',{n:3}) -> szöveg; a {n} helyére a paraméter kerül.
+// Többes szám: a szótárérték objektum is lehet, a nyelv szabályai szerinti alakkal (Intl.PluralRules, az {n} alapján):
+//   "log.count.meals": {"one": "{n} meal", "other": "{n} meals"}
 export function t(key,params){
   let s=DICTS[cur][key];
   if(s===undefined){
@@ -42,6 +46,10 @@ export function t(key,params){
     if(s===undefined) return key;
   }
   if(typeof s==='function') return s(params||{});
+  if(s&&typeof s==='object'){
+    const n=Number((params||{}).n);
+    s=s[new Intl.PluralRules(locale()).select(isNaN(n)?0:n)]??s.other??'';
+  }
   return params?s.replace(/\{(\w+)\}/g,(m,k)=>params[k]!==undefined?String(params[k]):m):s;
 }
 // Tárolt érték megjelenített neve (kind: alg, trig, source, tag, tagGroup, prep, dur). Az adatbázisban
@@ -52,11 +60,23 @@ export function tv(kind,value){
   return s===undefined?value:s;
 }
 
+// Nyelvválasztó (<select>): csak akkor látszik, ha egynél több szótár van. Váltáskor újratölt.
+export function mountLangSel(sel){
+  if(!sel) return;
+  const codes=Object.keys(LANGS);
+  sel.hidden=codes.length<2;
+  if(sel.hidden) return;
+  sel.replaceChildren(...codes.map(c=>{ const o=document.createElement('option'); o.value=c; o.textContent=c.toUpperCase(); o.title=LANGS[c]; return o; }));
+  sel.value=cur;
+  sel.addEventListener('change',()=>{ setLang(sel.value); location.reload(); });
+}
+
 // HTML: data-i18n="kulcs" -> szöveg; data-i18n-attr="placeholder:kulcs;title:kulcs2" -> attribútumok;
 // data-i18n-v="prep" -> tárolt értékű <option>: a value marad, a szöveg tv('prep',value).
 export function applyDom(root){
   root=root||document;
   for(const el of root.querySelectorAll('[data-i18n]')) el.textContent=t(el.dataset.i18n);
+  mountLangSel(root.querySelector('#langSel'));
   for(const el of root.querySelectorAll('[data-i18n-v]')) el.textContent=tv(el.dataset.i18nV,el.value);
   for(const el of root.querySelectorAll('[data-i18n-attr]'))
     for(const pair of el.dataset.i18nAttr.split(';')){

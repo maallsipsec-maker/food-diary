@@ -35,7 +35,7 @@ try:
     errors = []
     with sync_playwright() as p:
         br = p.chromium.launch()
-        pg = br.new_page(viewport={"width": 1000, "height": 900})
+        pg = br.new_page(locale="hu-HU", viewport={"width": 1000, "height": 900})
         pg.add_init_script(OPEN_FOLDS)   # az összesítő kártyái nyitva
         pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         pg.on("pageerror", lambda x: errors.append(str(x)))
