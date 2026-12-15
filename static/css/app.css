@@ -554,6 +554,7 @@ body.login-page{
   box-shadow:var(--shadow-md);
 }
 .login-head{display:flex; flex-direction:column; gap:5px}
+.login-card form{width:100%; margin:0}   /* a .wrap auto margója flex-oszlopban összehúzná a mezőket */
 .login-sub{margin:0; font-size:14px; color:var(--muted); line-height:1.45}
 .pw-wrap{position:relative; display:flex; align-items:center}
 .pw-wrap input{padding-right:44px}

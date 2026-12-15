@@ -68,6 +68,16 @@ STATIC_FILES = {"/static/" + f.relative_to(STATIC).as_posix(): f
                 for f in STATIC.rglob("*") if f.is_file() and f.suffix in CTYPES and f.name not in ("index.html", "login.html")}
 INDEX = STATIC / "index.html"
 LOGIN = STATIC / "login.html"
+ASSET_RE = re.compile(r'(/static/[\w./-]+\.(?:css|js|png))"')
+
+
+def page(f):
+    """HTML oldal a hivatkozott CSS/JS/kép tartalmi hash-ével (?v=...): ha egy fájl változik, a böngésző
+    vagy egy köztes gyorsítótár (proxy) új címként kéri le, így frissítés után nem marad régi stílus."""
+    def ver(m):
+        a = STATIC_FILES.get(m.group(1))
+        return m.group(0) if not a else '%s?v=%s"' % (m.group(1), hashlib.sha256(a.read_bytes()).hexdigest()[:10])
+    return ASSET_RE.sub(ver, f.read_text(encoding="utf-8")).encode("utf-8")
 
 # Lejárt, visszavont vagy ismeretlen megosztó link
 GONE_PAGE = """<!doctype html>
@@ -450,7 +460,7 @@ class Handler(BaseHTTPRequestHandler):
             robots = {"X-Robots-Tag": "noindex, nofollow"}
             if not (re.fullmatch(TOKEN_RE, m.group(1)) and self.share_alive(m.group(1))):
                 return self.send(404, GONE_PAGE, "text/html; charset=utf-8", extra=robots)
-            return self.send(200, INDEX.read_bytes(), "text/html; charset=utf-8", extra=robots)
+            return self.send(200, page(INDEX), "text/html; charset=utf-8", extra=robots)
         m = re.fullmatch(r"/api/shared/(%s)" % TOKEN_RE, path)
         if m and self.command == "GET":
             return self.shared(m.group(1))
@@ -459,7 +469,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/login" and self.command in ("GET", "HEAD"):
             if not USERS or self.user() is not None:   # proxy-belépésnél vagy belépés nélkül nincs mit kitölteni
                 return self.redirect("/")
-            return self.send_file(LOGIN.read_bytes(), "text/html; charset=utf-8")
+            return self.send_file(page(LOGIN), "text/html; charset=utf-8")
         if path == "/api/login" and self.command == "POST":
             return self.login()
         if path == "/api/logout" and self.command == "POST":
@@ -472,7 +482,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(401, {"error": "belepes kell"})
 
         if path in ("/", "/index.html") and self.command in ("GET", "HEAD"):
-            return self.send_file(INDEX.read_bytes(), "text/html; charset=utf-8")
+            return self.send_file(page(INDEX), "text/html; charset=utf-8")
         if path == "/api/state" and self.command == "GET":
             return self.state(me)
         if path == "/api/entries" and self.command == "POST":

@@ -44,6 +44,9 @@ try:
     st, hd, body = req("GET", "/login")
     assert st == 200 and b'id="loginForm"' in body and "script-src 'self'" in hd["Content-Security-Policy"]
     assert req("GET", "/static/js/login.js")[0] == 200
+    # a hivatkozott CSS/JS/kép tartalmi verzióval (?v=): frissítés után nem marad régi stílus a gyorsítótárban
+    assert b'/static/css/app.css?v=' in body and b'/static/js/login.js?v=' in body and b'/static/img/logo.png?v=' in body
+    assert req("GET", "/static/css/app.css?v=barmi")[0] == 200
     assert req("GET", "/static/login.html")[0] in (401, 404)          # csak /login-on keresztül
 
     # hibás és jó jelszó; kettőspont a jelszóban; a süti HttpOnly, SameSite=Lax
@@ -103,6 +106,11 @@ try:
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(B + "/")
         pg.wait_for_url("**/login")
+        # elrendezés: a mezők és a gomb olyan szélesek, mint a cím; a logó középen
+        w = lambda s: pg.evaluate("s=>{const r=document.querySelector(s).getBoundingClientRect();return [Math.round(r.left),Math.round(r.width)]}", s)
+        assert w("#loginUser") == w("#loginTitle") == w("#loginBtn"), (w("#loginUser"), w("#loginTitle"))
+        lg, cd = w(".login-logo"), w(".login-card")
+        assert abs((lg[0] + lg[1] / 2) - (cd[0] + cd[1] / 2)) <= 1, (lg, cd)
         pg.fill("#loginUser", "anna"); pg.fill("#loginPass", "rossz"); pg.click("#loginBtn")
         pg.wait_for_selector("#loginError:not([hidden])")
         assert "Hibás" in pg.inner_text("#loginError")
