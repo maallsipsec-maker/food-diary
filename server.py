@@ -35,6 +35,8 @@ PORT = int(os.environ.get("PORT", "8080"))
 TRUST_HEADER = os.environ.get("TRUST_PROXY_USER_HEADER", "").strip()
 MAX_BODY = 64 * 1024
 MAX_IMPORT = 20 * 1024 * 1024   # teljes adat importja
+MAX_SYNC = 1024 * 1024          # offline kliens (Android) kötegelt szinkronja
+SYNC_MAX_OPS = 2000
 SESSION_COOKIE = "naplo_sid"
 
 USERS = {}
@@ -493,6 +495,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_file(page(INDEX), "text/html; charset=utf-8")
         if path == "/api/state" and self.command == "GET":
             return self.state(me)
+        if path == "/api/sync" and self.command == "POST":
+            return self.sync(me)
         if path == "/api/entries" and self.command == "POST":
             return self.create(me)
         m = re.fullmatch(r"/api/entries/([0-9a-f]{16})", path)
@@ -527,16 +531,73 @@ class Handler(BaseHTTPRequestHandler):
             return self.delete_share(m.group(1))
         self.json(404, {"error": "nincs ilyen"})
 
-    def state(self, me):
-        with db() as c:
-            rows = c.execute("SELECT id, by, created, profile, data FROM entries ORDER BY at DESC, created DESC").fetchall()
-            profiles = c.execute("SELECT id, name FROM profiles ORDER BY created, id").fetchall()
-            phases = load_phases(c)
+    def state_payload(self, c, me):
+        rows = c.execute("SELECT id, by, created, profile, data FROM entries ORDER BY at DESC, created DESC").fetchall()
+        profiles = c.execute("SELECT id, name FROM profiles ORDER BY created, id").fetchall()
+        phases = load_phases(c)
         entries = [{**json.loads(r["data"]), "id": r["id"], "by": r["by"], "createdAt": r["created"], "profile": r["profile"]}
                    for r in rows]
         auth_mode = "session" if USERS else ("proxy" if TRUST_HEADER else "none")
-        self.json(200, {"me": me, "authMode": auth_mode, "profiles": [dict(p) for p in profiles],
-                        "entries": entries, "phases": phases})
+        return {"me": me, "authMode": auth_mode, "profiles": [dict(p) for p in profiles],
+                "entries": entries, "phases": phases}
+
+    def state(self, me):
+        with db() as c:
+            payload = self.state_payload(c, me)
+        self.json(200, payload)
+
+    def sync(self, me):
+        """Offline-first kliens (Android) kötegelt szinkronja. A kérés: {"ops": [{opId, entity: entry|phase,
+        action: upsert|delete, id, profile, createdAt, data}]}. Minden művelet idempotens (ugyanaz az azonosító
+        újraküldve felülírja, nem duplikál), így szakadozó kapcsolatnál az újraküldés biztonságos.
+        Válasz: a végrehajtott (applied) és az elutasított (rejected, hibaüzenettel) opId-k, plusz a teljes
+        állapot, mint a /api/state. Ütközésnél az utoljára beérkezett változat marad meg."""
+        raw = self.body(MAX_SYNC)
+        if raw is None:
+            return
+        ops = raw.get("ops") if isinstance(raw, dict) else None
+        if not isinstance(ops, list) or len(ops) > SYNC_MAX_OPS:
+            return self.json(400, {"error": "ops"})
+        applied, rejected = [], []
+        now = int(time.time() * 1000)
+        with db() as c:
+            fallback = first_profile(c)
+            for op in ops:
+                op_id = op.get("opId") if isinstance(op, dict) else None
+                if not (isinstance(op_id, str) and 0 < len(op_id) <= 64):
+                    continue
+                entity, action, tid = op.get("entity"), op.get("action"), op.get("id")
+                if entity not in ("entry", "phase") or action not in ("upsert", "delete") \
+                        or not (isinstance(tid, str) and ID_RE.match(tid)):
+                    rejected.append({"opId": op_id, "error": "érvénytelen művelet"})
+                    continue
+                table = "entries" if entity == "entry" else "phases"
+                if action == "delete":
+                    c.execute("DELETE FROM %s WHERE id=?" % table, (tid,))
+                    applied.append(op_id)
+                    continue
+                try:
+                    d = clean(op.get("data")) if entity == "entry" else clean_phase(op.get("data"))
+                except ValueError as e:
+                    rejected.append({"opId": op_id, "error": str(e)})
+                    continue
+                pid = self.profile_of(c, op) or fallback
+                created = op.get("createdAt")
+                if not (isinstance(created, int) and not isinstance(created, bool) and 0 <= created < 10**14):
+                    created = now
+                data = json.dumps(d, ensure_ascii=False)
+                if entity == "entry":
+                    c.execute("INSERT INTO entries(id, at, by, created, profile, data) VALUES(?,?,?,?,?,?) "
+                              "ON CONFLICT(id) DO UPDATE SET at=excluded.at, data=excluded.data, profile=excluded.profile",
+                              (tid, d["at"], me, created, pid, data))
+                else:
+                    c.execute("INSERT INTO phases(id, profile, created, by, data) VALUES(?,?,?,?,?) "
+                              "ON CONFLICT(id) DO UPDATE SET data=excluded.data, profile=excluded.profile",
+                              (tid, pid, created, me, data))
+                applied.append(op_id)
+            payload = self.state_payload(c, me)
+        payload.update({"ok": True, "applied": applied, "rejected": rejected, "serverTime": now})
+        self.json(200, payload)
 
     def profile_of(self, c, raw):
         """A kérésben megadott profil, ha létezik; különben None."""

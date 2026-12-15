@@ -2,6 +2,7 @@
 .git
 .github
 tests
+android
 tools
 data
 *.db

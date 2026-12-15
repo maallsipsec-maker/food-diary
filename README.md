@@ -56,6 +56,10 @@ Single-file update: `sh tools/build-deploy.sh` creates `naplo-deploy.sh`, a sing
 
 The service runs as user `naplo`, data is in `/var/lib/naplo/naplo.db`. Point the reverse proxy to port 8080 of the container and firewall the port to the proxy only. Proxmox container backups (`vzdump`) include the database.
 
+## Android app (beta)
+
+An offline-first Android client lives in [`android/`](android/README.md): log entries without a connection, they sync automatically (`POST /api/sync`) when the network returns. The APK is built by GitHub Actions and attached to releases.
+
 ## Configuration
 
 Environment variables (`/etc/naplo.env` in LXC, `environment:` in Docker):

@@ -110,6 +110,10 @@ Egyfájlos frissítés: `sh tools/build-deploy.sh` előállítja a `naplo-deploy
 
 A szolgáltatás a `naplo` felhasználóval fut, az adat a `/var/lib/naplo/naplo.db` fájlban van. A reverse proxy a CT címének 8080-as portjára mutasson, a portot tűzfalazd le a proxyra. A Proxmox CT-mentés (`vzdump`) az adatbázist is viszi.
 
+## Android-alkalmazás (béta)
+
+Az [`android/`](android/README.md) mappában offline-first Android kliens van: kapcsolat nélkül is lehet rögzíteni, a hálózat visszatérésekor magától szinkronizál (`POST /api/sync`). Az APK-t a GitHub Actions fordítja, és a kiadásokhoz csatolja.
+
 ## Belépés
 
 - `AUTH_USERS="anna:jelszo,bela:jelszo"`: bejelentkező oldal (`/login`) és munkamenet-süti (HttpOnly, SameSite=Lax, https proxy mögött Secure), „maradjak bejelentkezve” 30 napig, különben 1 napig. A bejegyzések mellett a felhasználónév jelenik meg. A kilépés gomb menüjében: kilépés ezen az eszközön, vagy minden eszközről (a felhasználó összes munkamenete). Szkriptekhez (curl, Home Assistant stb.) a HTTP Basic is működik, böngészőből viszont nem: a böngésző a korábban megadott Basic adatokat magától minden kéréshez hozzáteszi, és kilépés után visszaléptetne. A jelszóban nem lehet vessző; a felhasználónévben kettőspont.

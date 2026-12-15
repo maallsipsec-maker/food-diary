@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Csak HTTPS: a jelszó és a munkamenet-süti titkosítatlan kapcsolaton nem mehet át. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>
