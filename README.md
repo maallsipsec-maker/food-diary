@@ -1,156 +1,158 @@
-# Étkezés- és tünetnapló
+# Food & Symptom Diary
 
-> **Food & symptom diary for children (Hungarian / English / German / Spanish UI).** A small self-hosted web app for families to log a child's meals (ingredients, the 14 EU allergens, digestive triggers), symptoms and stool (Bristol scale), and to hand a summary to the doctor: frequency tables against the overall baseline, elimination / reintroduction / treatment phases, a printable report and an expiring share link with QR code. Several child profiles, login page with sessions, light/dark theme. UI in Hungarian, English, German and Spanish (dictionaries in `static/js/lang/`; see „Nyelvek” for adding a language). Python standard library + SQLite, no external dependencies, no third-party requests from the browser. Licensed under MIT.
+**English** · [Magyar](README.hu.md) · [Deutsch](README.de.md) · [Español](README.es.md)
 
-> **Fontos:** a napló gyakorisági kimutatást ad, nem diagnózist, és nem helyettesíti az orvost. Ételt vagy ételcsoportot csak orvossal (allergológus, gasztroenterológus) egyeztetve hagyjatok el: a korai kihagyás elronthatja a vizsgálati eredményeket. Akut tüneteknél (légzési nehézség, arc- vagy nyelvduzzanat, ismétlődő hányás, aluszékonyság) azonnal hívjátok a 112-t.
+A small self-hosted web app for families to log a child's meals, symptoms and stool, and to hand a clear summary to the doctor. UI in English, Hungarian, German and Spanish.
 
-Python szerver (csak standard könyvtár) + statikus felület, SQLite adatbázissal. Nincs külső függőség, a böngésző sem tölt be semmit más hostról.
+- Meals with ingredients, the 14 EU allergens, digestive triggers (FODMAP, histamine, fat…) and food origin
+- Symptoms with severity, duration and the meal they followed; stool on the Bristol scale
+- Frequency tables against the overall baseline, with a statistical "worth watching" flag
+- Elimination / reintroduction / treatment phases, compared with the period before
+- Printable report (A4 / PDF) and an expiring, read-only share link with QR code for the doctor
+- Several child profiles, login with sessions, light/dark theme, full JSON backup
 
-## Felépítés
+Python standard library + SQLite: no external dependencies, and the browser loads nothing from other hosts.
 
-```
-server.py                 HTTP szerver, API, belépés, megosztó linkek, SQLite
-static/index.html         az oldal HTML váza
-static/css/app.css        stílusok (világos/sötét téma, nyomtatás)
-static/js/theme.js        témaválasztó (automatikus/világos/sötét, böngészőnként megjegyezve)
-static/js/main.js         belépési pont: nézetváltás, vezérlők, frissítés
-static/js/model.js        konstansok, állapot, tünet–étkezés kapcsolat, összesítő számítás
-static/js/data.js         API-hívások, betöltés
-static/js/log.js          Napló nézet
-static/js/summary.js      Összesítő nézet
-static/js/report.js       Riport (nyomtatható, megosztható)
-static/js/share.js        megosztó link + QR
-static/js/form.js         rögzítő/szerkesztő űrlap
-static/js/util.js         DOM- és dátumsegédek
-static/js/i18n.js         többnyelvűség: t(), tv(), applyDom()
-static/js/lang/hu.js      magyar szótár (minden felületi szöveg)
-static/js/vendor/qrcode.js  QR-kód generátor (Kazuhiko Arase, MIT)
-tests/                    e2e tesztek: sh tests/run.sh
-tools/build-deploy.sh     bemásolható frissítő script előállítása
-tools/i18n_check.py       fordítás ellenőrzése (hiányzó kulcsok)
-```
+> **Important:** the diary produces frequency statistics, not a diagnosis, and does not replace a doctor. Only eliminate foods after consulting an allergist or gastroenterologist: premature exclusion can invalidate test results. For acute symptoms (difficulty breathing, swelling of the face or tongue, repeated vomiting, unusual drowsiness) call your emergency number (112 in the EU) immediately.
 
-Az allergén-, tényező- és eredetlista két helyen van: `static/js/model.js` és `server.py`. Ha módosul, mindkettőben kell.
+## Quick start (Docker)
 
-
-## Bejegyzéstípusok
-
-- Étkezés: étel, termék/összetevők, mennyiség, elkészítés, eredet (házi / ipari konyha, étterem / kényelmi étel), allergének, egyéb kiváltó tényezők. A régi „bolti, kész” elkészítést a szerver induláskor (és importkor) „Kényelmi étel” eredetre írja át.
-- Tünet: tünetcímkék, erősség, melyik étkezés után, tartam, teendő.
-- Széklet: Bristol-skála (1–7). Csak a kóros állag (1–2, 5–7) számít tünetnek az összesítőben; a riportban külön rész mutatja az eloszlást.
-
-## Napló nézet
-
-Alapból csak a mai nap van kinyitva (ha ma még nincs bejegyzés, a legutóbbi nap); a többi napnak a fejléce és az összegzése (étkezés, tünet, széklet száma, szakaszok) látszik, kattintásra nyílik. A kézzel nyitott vagy csukott nap újrarajzoláskor is úgy marad, mentés után a bejegyzés napja kinyílik. A „Minden nap kinyitása” gomb állapotát a böngésző megjegyzi.
-
-## Összesítő
-
-A táblák „tünet követte / összes” formában mutatják az étkezéseket (pl. `4 / 6`), mellettük az összes étkezés átlagával. „Érdemes figyelni” címkét csak az kap, ami legalább 5 esetből, a 95%-os Wilson-féle alsó határral is az átlag fölött van; az 5-nél ritkább tételek halványan, alul látszanak. Ez feltevés, nem bizonyíték: sok tételt hasonlít össze, az összetevők együtt járnak, és az időablak a napszakot is méri.
-
-Ha egy tünetet olyan étkezéshez kötöttek, amely a tünet után volt, az nem számít okként; az ilyen tünet az időablak szerint számít.
-
-Kezelési szakasz napjai alapból kimaradnak a táblákból (kapcsoló az összesítőben és a riportban); a riport tünet-eseményei és teljes naplója ezeket is tartalmazza. A kártyák össze vannak csukva, a fejlécük egy soros összefoglalót mutat; a nyitott állapotot a böngésző megjegyzi.
-
-## Szakaszok: elimináció, visszavezetés, kezelés
-
-Az Összesítő fülön jelölhető, ha az orvos kérésére valamit elhagytok (elimináció), visszavezettek, vagy kezelés zajlik (pl. antibiotikum; a riport elkülöníti az ez alatti tüneteket): mit, mettől, meddig (üresen: folyamatban). A napló tetején látszik a futó szakasz és hányadik napja tart, a napok fejlécén is. Az összesítő és a riport minden szakaszra megmutatja a tünetes napokat a szakasz alatt és az előtte lévő, ugyanolyan hosszú időszakban; eliminációnál jelzi, ha a szakasz alatt mégis került olyan étel, amely a kerülendőt tartalmazza vagy nyomokban tartalmazza (allergénnév vagy az étel nevében szereplő szó alapján).
-
-## Teljes mentés (export / import)
-
-Az Összesítő alján: „Teljes mentés letöltése (JSON)” minden profilt, bejegyzést és szakaszt letölt egy fájlba (`GET /api/export`). „Visszatöltés fájlból” csak hozzáfűz: a meglévő azonosítójú adat kimarad, semmi nem íródik felül vagy törlődik, így ugyanaz a fájl többször is betölthető. Megosztó linkek nem kerülnek a mentésbe. Az import legfeljebb 20 MB; ha a reverse proxy kisebb kéréseket enged (nginx alapból 1 MB: `client_max_body_size`), azt is emelni kell.
-
-## Több gyerek (profilok)
-
-A fejlécben választható ki, melyik gyerek naplója látszik; új profil és átnevezés is ott van. Minden nézet (napló, összesítő, riport) és a megosztó link is csak a kiválasztott profil adatait mutatja. A kiválasztás eszközönként megmarad. Profilt csak akkor lehet törölni, ha nincs benne bejegyzés, és nem az utolsó.
-
-A profilok előtti adatbázisnál a szerver első induláskor létrehozza az első profilt a régi becenévvel (vagy „Gyerek 1” névvel), és minden meglévő bejegyzést és megosztó linket hozzá rendel.
-
-A korábbi verzió a Bristol-értéket a tünetbejegyzésben tárolta; a szerver első induláskor ezeket egyszer átalakítja külön széklet-bejegyzéssé (`meta.migr_stool`).
-
-## Indítás (Docker)
-
-Kész kép a GitHub Packages-ből (`ghcr.io/maallsipsec-maker/food-diary`, amd64 és arm64, minden kiadáskor frissül):
+Ready-made image on GitHub Packages (`ghcr.io/maallsipsec-maker/food-diary`, amd64 and arm64, rebuilt on every release):
 
 ```
-docker run -d --name naplo --restart unless-stopped -p 127.0.0.1:8080:8080 -v naplo-data:/data \
-  -e AUTH_USERS="anna:jelszo1,bela:jelszo2" ghcr.io/maallsipsec-maker/food-diary:latest
+docker run -d --name food-diary --restart unless-stopped -p 127.0.0.1:8080:8080 -v naplo-data:/data \
+  -e AUTH_USERS="anna:password1,ben:password2" ghcr.io/maallsipsec-maker/food-diary:latest
 ```
 
-Vagy a `docker-compose.yml`-lel: `docker compose pull && docker compose up -d` (kész kép), illetve `docker compose up -d --build` (saját build a forrásból). Előtte írd át benne a jelszavakat. Az adatbázis a `naplo-data` kötetben van, frissítéskor (új kép) megmarad.
+Or with the included `docker-compose.yml`: `docker compose pull && docker compose up -d` (ready image) or `docker compose up -d --build` (build from source). Change the passwords in it first. The database lives in the `naplo-data` volume and survives image updates.
 
-Reverse proxy mögött a proxy a konténer felől a Docker-hálózat átjárójaként látszik; ezt a címet add meg `TRUSTED_PROXIES`-ben (`docker network inspect`), különben a belépési korlát mindenkit egy IP-nek lát.
-
-A Docker-képet a `.github/workflows/docker.yml` építi és teszi közzé, amikor a GitHubon új kiadás (Release, pl. `v1.2.0` tag) jelenik meg; kézzel is indítható az Actions fülön.
-
-A konténer a `127.0.0.1:8080` címen figyel, a reverse proxy mutasson rá az aldomainről, például Caddy-vel:
+The container listens on `127.0.0.1:8080`; put a reverse proxy with HTTPS in front of it, e.g. Caddy:
 
 ```
-naplo.pelda.hu {
+diary.example.com {
     reverse_proxy 127.0.0.1:8080
 }
 ```
 
-HTTPS nélkül ne tedd ki: a belépés jelszava és a munkamenet-süti különben titkosítatlanul megy.
+Do not expose it without HTTPS: the password and session cookie would travel unencrypted.
 
-## Proxmox LXC, Docker nélkül
+Behind a reverse proxy, the proxy appears to the container as the Docker network gateway. Put that address into `TRUSTED_PROXIES` (see `docker network inspect`), otherwise the login rate limit treats every client as one IP.
 
-Debian/Ubuntu CT-ben (nesting nem kell), rootként, a kicsomagolt mappából:
+The image is built and published by `.github/workflows/docker.yml` whenever a new GitHub release (e.g. tag `v1.2.0`) is published; it can also be started manually from the Actions tab.
+
+## Proxmox LXC (without Docker)
+
+In a Debian/Ubuntu container (no nesting needed), as root, from the unpacked folder:
 
 ```
 sh install.sh
-nano /etc/naplo.env        # jelszavak átírása
+nano /etc/naplo.env        # set the passwords
 systemctl enable --now naplo
 ```
 
-Frissítés új verzióra, a kicsomagolt mappából: `sh deploy.sh` (az adatbázist és a jelszavakat nem érinti).
+Update to a new version from the unpacked folder: `sh deploy.sh` (database and passwords are kept).
 
-Ha a CT-re nem lehet fájlt feltölteni: `sh tools/build-deploy.sh` előállítja a `naplo-deploy.sh`-t, ami egyetlen bemásolható fájlban tartalmazza a programot (mentéssel, ellenőrzőösszeggel, hiba esetén visszaállítással). A CT-n: `nano /root/naplo-deploy.sh`, beillesztés, majd `sh /root/naplo-deploy.sh`.
+If you cannot upload files to the container: `sh tools/build-deploy.sh` creates `naplo-deploy.sh`, a single file containing the whole program (with backup, checksum and automatic rollback). Copy it to the container and run `sh naplo-deploy.sh`. It is ~130 KB: transfer it as a file, pasting it into a terminal may freeze the console. Each GitHub release also has it attached.
 
-A szolgáltatás a `naplo` felhasználóval fut, az adat a `/var/lib/naplo/naplo.db` fájlban van. A reverse proxy a CT címének 8080-as portjára mutasson, a portot tűzfalazd le a proxyra. A Proxmox CT-mentés (`vzdump`) az adatbázist is viszi.
+The service runs as user `naplo`, data is in `/var/lib/naplo/naplo.db`. Point the reverse proxy to port 8080 of the container and firewall the port to the proxy only. Proxmox container backups (`vzdump`) include the database.
 
-## Belépés
+## Configuration
 
-- `AUTH_USERS="anna:jelszo,bela:jelszo"`: bejelentkező oldal (`/login`) és munkamenet-süti (HttpOnly, SameSite=Lax, https proxy mögött Secure), „maradjak bejelentkezve” 30 napig, különben 1 napig. A bejegyzések mellett a felhasználónév jelenik meg. A kilépés gomb menüjében: kilépés ezen az eszközön, vagy minden eszközről (a felhasználó összes munkamenete). Szkriptekhez (curl, Home Assistant stb.) a HTTP Basic is működik, böngészőből viszont nem: a böngésző a korábban megadott Basic adatokat magától minden kéréshez hozzáteszi, és kilépés után visszaléptetne. A jelszóban nem lehet vessző; a felhasználónévben kettőspont.
-- A szolgáltatás naplójában (`journalctl -u naplo`) proxy mögött a valódi kliens IP áll, mellette zárójelben a proxy címe; induláskor kiírja a megbízható proxykat.
-- Próbálkozás-korlát: 5 percen belül IP-nként 10, összesen 50 hibás belépés után 429. Az IP a kapcsolat címe; reverse proxy mögött a proxy címét add meg: `TRUSTED_PROXIES=192.168.1.10` (alap: `127.0.0.1,::1`), ekkor az `X-Forwarded-For` utolsó, a proxy által hozzáfűzött eleme számít. Az összesített korlát IP-cserélgetés ellen véd, támadás alatt a jogos belépést is 5 percre megállíthatja.
-- Ha a proxy végzi a belépést (Authelia, Authentik stb.): `TRUST_PROXY_USER_HEADER=Remote-User`, és a szerverhez csak a proxyn át lehessen hozzáférni.
-- Egyik sincs megadva: bárki beléphet, csak teszthez jó.
+Environment variables (`/etc/naplo.env` in LXC, `environment:` in Docker):
 
-## Adat
+| Variable | Meaning |
+|---|---|
+| `AUTH_USERS` | `anna:password1,ben:password2` – login page with session cookie. No comma in passwords, no colon in usernames. |
+| `TRUSTED_PROXIES` | IP addresses of the reverse proxy (default `127.0.0.1,::1`). Only from these is the last `X-Forwarded-For` element trusted for logging and rate limiting. |
+| `TRUST_PROXY_USER_HEADER` | e.g. `Remote-User`: the reverse proxy (Authelia, Authentik…) does the login and passes the username in this header. The server must then be reachable only through the proxy. |
+| `DB_PATH` | SQLite file (default `./data/naplo.db`; Docker: `/data/naplo.db`) |
+| `HOST`, `PORT` | default `0.0.0.0`, `8080` |
 
-Az SQLite fájl a `naplo-data` kötetben van (`/data/naplo.db`). Mentés futás közben:
+With no authentication variable set, anyone can access the diary – for testing only.
+
+## Login
+
+- Login page at `/login`, session cookie (HttpOnly, SameSite=Lax, Secure behind an HTTPS proxy). "Keep me logged in" lasts 30 days, otherwise 1 day. Entries show who recorded them. The logout menu offers logging out on this device or on all devices.
+- HTTP Basic auth works for scripts (curl, Home Assistant…), but not from browsers: a browser would silently resend cached Basic credentials after logout.
+- Rate limit: within 5 minutes, 10 failed logins per IP and 50 in total lead to HTTP 429. The global limit protects against IP rotation, but during an attack it can also block legitimate logins for 5 minutes.
+- Behind a proxy the service log (`journalctl -u naplo`) shows the real client IP with the proxy address in brackets; on startup it prints the trusted proxies.
+- If the proxy does the login, exclude `/r/*` and `/api/shared/*` from protection, otherwise the doctor's share link also asks for a login.
+
+## Using it
+
+**Entry types**
+- Meal: food, product/ingredients, amount, preparation, origin (homemade / canteen, restaurant / convenience food), allergens ("contains" and "may contain traces"), other triggers.
+- Symptom: symptom tags, severity, which meal it followed, duration, action taken.
+- Stool: Bristol scale 1–7. Only abnormal consistency (1–2, 5–7) counts as a symptom in the summary; the report shows the distribution separately.
+
+**Diary view.** Only today is expanded by default (or the latest day if today has no entries); other days show a one-line summary and open on click. The "Expand all days" choice is remembered by the browser.
+
+**Summary.** Tables show "followed by symptom / total" (e.g. `4 / 6`) next to the average over all meals. "Worth watching" is shown only for items with at least 5 occurrences whose 95 % Wilson lower bound is still above the average; rarer items are faded. These are hypotheses, not proof: many items are compared, ingredients occur together, and the time window also measures time of day. A symptom linked to a meal that came after it is not attributed to that meal; it counts by the time window instead. Days in a treatment phase are excluded from the tables by default (toggle in the summary and the report).
+
+**Phases.** On the summary tab you can record elimination, reintroduction or treatment (e.g. antibiotics): what, from when, until when (empty: ongoing). The diary shows the running phase and its day count. The summary and the report compare symptom days during each phase with an equally long period before it; for eliminations they warn if a food containing (or with traces of) the excluded item was eaten anyway.
+
+**Profiles.** Choose the child in the header; every view and share link shows only that profile. A profile can be deleted only if it is empty and not the last one.
+
+**Report and sharing.** The "Summary for doctor" tab opens the report: symptom events, allergen and food tables, phases, stool distribution and the full diary by day. "Print / Save as PDF" prints on A4. "Share via link" creates an unguessable, read-only link (`/r/<token>`, valid 1, 7 or 30 days) that opens without login; only a hash is stored, and any link can be revoked. The report shows the whole diary (not the names of who logged entries) – give it only to the doctor and revoke it after the visit. Shared pages send `X-Robots-Tag: noindex`.
+
+**Backup.** At the bottom of the summary: "Download full backup (JSON)" exports all profiles, entries and phases (`GET /api/export`). "Restore from file" only adds missing records – nothing is overwritten or deleted, so the same file can be imported repeatedly. Share links are not included. Maximum import size is 20 MB; raise your proxy's limit if needed (nginx default 1 MB: `client_max_body_size`).
+
+Backup of the live database in Docker:
 
 ```
-docker compose exec naplo python -c "import sqlite3;s=sqlite3.connect('/data/naplo.db');d=sqlite3.connect('/data/mentes.db');s.backup(d)"
+docker compose exec naplo python -c "import sqlite3;s=sqlite3.connect('/data/naplo.db');d=sqlite3.connect('/data/backup.db');s.backup(d)"
 ```
 
-Az orvosnak szánt riport az „Összesítő az orvosnak” fülről nyitható (`#riport`): tünet-események, allergén- és ételtáblázat, teljes napló napokra bontva. A „Nyomtatás / mentés PDF-be” gombbal A4-re nyomtatható vagy PDF-be menthető (telefonon a böngésző megosztás menüjéből). Az összesítő szövegként is másolható.
+## Languages
 
-## Riport megosztása linkkel
+English, Hungarian, German and Spanish. The UI follows the browser language (Hungarian if there is no dictionary for it) and can be switched in the header, on the login page and in the report; the choice is remembered per browser.
 
-A riport oldalon a „Megosztás linkkel” gombbal kitalálhatatlan, csak olvasható linket lehet készíteni (`/r/<token>`, 1, 7 vagy 30 napig érvényes). A link belépés nélkül megnyitható, a riport időszaka és ablaka állítható, szerkeszteni nem lehet. A teljes link csak létrehozáskor látszik (az adatbázisban csak a lenyomata van), a lista alatt bármelyik visszavonható. A riport a napló teljes tartalmát mutatja (a bejegyzők nevét nem), ezért csak az orvosnak add át, és a vizit után vond vissza.
+Stored values (allergens, symptoms, triggers, origin, preparation, duration) stay in Hungarian in the database, so switching language never affects existing entries; only their display is translated.
 
-Ha a reverse proxy végzi a belépést (Authelia stb.), a `/r/*` és az `/api/shared/*` útvonalat ki kell venni a védelem alól, különben az orvos is bejelentkezést kap. Az indexelést a szerver `X-Robots-Tag: noindex` fejléccel tiltja.
+Adding a language:
 
-## Nyelvek
+1. Copy `static/js/lang/hu.js` to e.g. `fr.js` and translate the texts. Keep the keys and `{n}`-style parameters; `_locale` sets the date format (e.g. `fr-FR`).
+2. Plurals can be given as an object on one line: `"log.count.meals": {"one": "{n} repas", "other": "{n} repas"}`.
+3. Stored values are translated with keys like `"v.alg.Tej": "Lait"`; `python3 tools/i18n_check.py hu` prints the full list.
+4. In `static/js/i18n.js`: `import fr from './lang/fr.js';` and add it to `DICTS` and `LANGS`.
+5. `python3 tools/i18n_check.py fr` lists what is still missing. Missing keys fall back to Hungarian.
 
-Magyar, angol, német és spanyol. Alapból a böngésző nyelvét választja (ha nincs hozzá szótár, magyar); a fejlécben és a
-bejelentkező oldalon lévő választóval átállítható, böngészőnként megjegyzi. A szótárak a `static/js/lang/` mappában vannak.
+Server-generated texts (expired share link page, API errors) are in Hungarian; the login page translates errors by status code.
 
-Új nyelv:
+## Project layout
 
-1. `static/js/lang/hu.js` másolása pl. `fr.js` néven, a szövegek fordítása. A kulcsok és a `{n}`-szerű paraméterek maradnak; az `_locale` a dátumformátumot adja (pl. `fr-FR`).
-2. Többes számnál az érték lehet objektum a nyelv szabályai szerinti alakokkal: `"log.count.meals": {"one": "{n} repas", "other": "{n} repas"}` (egy sorban).
-3. A tárolt értékek (allergén, tünet, tényező, eredet, elkészítés, tartam) az adatbázisban magyarul maradnak, így a nyelvváltás a régi bejegyzéseket nem érinti. A megjelenített nevük `"v.alg.Tej": "Lait"` formában adható meg; a teljes lista: `python3 tools/i18n_check.py hu`.
-4. `static/js/i18n.js`: `import fr from './lang/fr.js';`, majd a `DICTS` és a `LANGS` bővítése.
-5. `python3 tools/i18n_check.py fr` kiírja, mi hiányzik még. Hiányzó kulcsnál a magyar szöveg jelenik meg.
+```
+server.py                 HTTP server, API, login, share links, SQLite
+static/index.html         page skeleton
+static/login.html         login page
+static/css/app.css        styles (light/dark theme, print)
+static/js/main.js         entry point: views, controls, refresh
+static/js/model.js        constants, state, symptom–meal linking, summary statistics
+static/js/data.js         API calls, loading
+static/js/log.js          diary view
+static/js/summary.js      summary view
+static/js/report.js       report (printable, shareable)
+static/js/phases.js       elimination / reintroduction / treatment phases
+static/js/share.js        share link + QR
+static/js/form.js         entry form
+static/js/profile.js      child profiles
+static/js/backup.js       export / import
+static/js/theme.js        theme switcher
+static/js/i18n.js         translations: t(), tv(), applyDom()
+static/js/lang/*.js       dictionaries: hu (base), en, de, es
+static/js/util.js         DOM and date helpers
+static/js/vendor/qrcode.js  QR code generator (Kazuhiko Arase, MIT)
+tests/                    end-to-end tests: sh tests/run.sh
+tools/build-deploy.sh     builds the single-file updater naplo-deploy.sh
+tools/i18n_check.py       translation check (missing keys)
+```
 
-A szerver saját szövegei (lejárt megosztó link oldala, API-hibák) magyarok maradnak; a bejelentkező oldal a hibakód alapján fordít.
+The allergen, trigger and origin lists exist in two places: `static/js/model.js` and `server.py`. Change both together.
 
-## Tesztek
+## Tests
 
-`sh tests/run.sh` – minden teszt saját ideiglenes adatbázissal és porttal fut. Kell hozzá: `pip install playwright opencv-python` és `playwright install chromium`.
+`sh tests/run.sh` – every test runs with its own temporary database and port. Requires `pip install playwright opencv-python` and `playwright install chromium`.
 
-## Licenc
+## License
 
-MIT, lásd [LICENSE](LICENSE). A beépített QR-kód könyvtár (`static/js/vendor/qrcode.js`, qrcode-generator, © Kazuhiko Arase) szintén MIT licencű; a licencsor a fájl elején megmarad.
+MIT, see [LICENSE](LICENSE). The bundled QR code library (`static/js/vendor/qrcode.js`, qrcode-generator, © Kazuhiko Arase) is also MIT licensed; its license header is kept in the file.
