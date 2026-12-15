@@ -31,7 +31,8 @@ def sid_of(hd):
     return ck.split(";")[0].split("=", 1)[1] if ck.startswith("naplo_sid=") else ""
 
 
-srv = subprocess.Popen([sys.executable, "-I", PROJ + "/server.py"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+LOG = T + "/szerver.log"
+srv = subprocess.Popen([sys.executable, "-I", PROJ + "/server.py"], env=env, stdout=open(LOG, "w"), stderr=subprocess.STDOUT)
 try:
     for _ in range(30):
         try: urllib.request.urlopen(B + "/healthz", timeout=1); break
@@ -71,6 +72,23 @@ try:
     st, hd, _ = req("POST", "/api/logout", headers=cookie)
     assert st == 200 and "Max-Age=0" in hd["Set-Cookie"]
     assert req("GET", "/api/state", headers=cookie)[0] == 401
+    # kilépés minden eszközről: anna összes munkamenete megszűnik, béláé nem
+    a1, a2 = sid_of(login("anna", "pw1")[1]), sid_of(login("anna", "pw1")[1])
+    b1 = sid_of(login("bela", "jelszo:kettospont")[1])
+    ck = lambda s: {"Cookie": "naplo_sid=" + s}
+    st, hd, body = req("POST", "/api/logout-all", headers=ck(a1))
+    assert st == 200 and json.loads(body)["sessions"] >= 2 and "Max-Age=0" in hd["Set-Cookie"], body
+    assert req("GET", "/api/state", headers=ck(a1))[0] == 401 and req("GET", "/api/state", headers=ck(a2))[0] == 401
+    assert req("GET", "/api/state", headers=ck(b1))[0] == 200
+    # sima kilépés csak az adott munkamenetet zárja le
+    a3, a4 = sid_of(login("anna", "pw1")[1]), sid_of(login("anna", "pw1")[1])
+    req("POST", "/api/logout", headers=ck(a3))
+    assert req("GET", "/api/state", headers=ck(a3))[0] == 401 and req("GET", "/api/state", headers=ck(a4))[0] == 200
+    # napló: proxy mögött a valódi kliens IP és a proxy címe; induláskor a megbízható proxyk
+    req("GET", "/healthz", headers={"X-Forwarded-For": "203.0.113.5"})
+    time.sleep(0.2)
+    log = open(LOG).read()
+    assert '203.0.113.5 (via 127.0.0.1) "GET /healthz' in log and "Megbízható proxy (X-Forwarded-For): 127.0.0.1, ::1" in log, log[-500:]
     # hamis / formailag hibás süti
     assert req("GET", "/api/state", headers={"Cookie": "naplo_sid=" + "A" * 43})[0] == 401
     assert req("GET", "/api/state", headers={"Cookie": "naplo_sid=../x"})[0] == 401
@@ -119,7 +137,11 @@ try:
         pg.wait_for_selector("#addMeal")
         pg.wait_for_selector("#btnLogout")   # az adatok betöltése után jelenik meg
         pg.reload(); pg.wait_for_selector("#addMeal")                    # a session megmarad
-        pg.click("#btnLogout"); pg.wait_for_url("**/login")
+        # a kilépés gomb menüt nyit; Escape és kattintás máshová bezárja
+        pg.click("#btnLogout"); assert pg.is_visible("#logoutMenu")
+        pg.keyboard.press("Escape"); assert not pg.is_visible("#logoutMenu")
+        pg.click("#btnLogout"); pg.click("h1"); assert not pg.is_visible("#logoutMenu")
+        pg.click("#btnLogout"); pg.click("#btnLogoutHere"); pg.wait_for_url("**/login")
         pg.goto(B + "/"); pg.wait_for_url("**/login")
         assert not errs, errs
 
@@ -132,10 +154,18 @@ try:
         assert pg.evaluate("fetch('/api/state').then(r=>r.status)") == 401
         pg.fill("#loginUser", "anna"); pg.fill("#loginPass", "pw1"); pg.click("#loginBtn")
         pg.wait_for_selector("#addMeal")
-        pg.click("#btnLogout"); pg.wait_for_url("**/login")
+        pg.click("#btnLogout"); pg.click("#btnLogoutHere"); pg.wait_for_url("**/login")
         pg.wait_for_timeout(500)
         assert pg.url.endswith("/login") and pg.is_visible("#loginForm"), pg.url   # nem léptette vissza
         pg.goto(B + "/"); pg.wait_for_url("**/login")
+        # minden eszközről: a másik böngészőben (másik munkamenet) is kilép
+        c1, c2 = br.new_context(), br.new_context()
+        p1, p2 = c1.new_page(), c2.new_page()
+        for pp in (p1, p2):
+            pp.goto(B + "/login"); pp.fill("#loginUser", "anna"); pp.fill("#loginPass", "pw1"); pp.click("#loginBtn")
+            pp.wait_for_selector("#btnLogout")
+        p1.click("#btnLogout"); p1.click("#btnLogoutAll"); p1.wait_for_url("**/login")
+        assert p2.evaluate("fetch('/api/state').then(r=>r.status)") == 401
         br.close()
 finally:
     srv.terminate()

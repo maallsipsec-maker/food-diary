@@ -437,13 +437,19 @@ class Handler(BaseHTTPRequestHandler):
                       (hashlib.sha256(token.encode()).hexdigest(), username, exp_ms, now_ms))
         self.json(200, {"ok": True, "me": username}, extra={"Set-Cookie": self.session_cookie(token, max_age)})
 
-    def logout(self):
+    def logout(self, everywhere=False):
+        """Kilépés ezen az eszközön; everywhere=True: a felhasználó összes munkamenete (minden eszközön)."""
         sid = self.get_cookie(SESSION_COOKIE)
+        n = 0
         if sid and re.fullmatch(TOKEN_RE, sid):
             th = hashlib.sha256(sid.encode()).hexdigest()
             with db() as c:
-                c.execute("DELETE FROM sessions WHERE th=?", (th,))
-        self.json(200, {"ok": True}, extra={"Set-Cookie": self.session_cookie("", 0)})
+                row = c.execute("SELECT user FROM sessions WHERE th=?", (th,)).fetchone()
+                if everywhere and row:
+                    n = c.execute("DELETE FROM sessions WHERE user=?", (row["user"],)).rowcount
+                else:
+                    n = c.execute("DELETE FROM sessions WHERE th=?", (th,)).rowcount
+        self.json(200, {"ok": True, "sessions": n}, extra={"Set-Cookie": self.session_cookie("", 0)})
 
     # ---- útvonalak ----
     def route(self):
@@ -474,6 +480,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.login()
         if path == "/api/logout" and self.command == "POST":
             return self.logout()
+        if path == "/api/logout-all" and self.command == "POST":
+            return self.logout(everywhere=True)
 
         me = self.user()
         if me is None:
@@ -769,7 +777,10 @@ class Handler(BaseHTTPRequestHandler):
     do_GET = do_POST = do_PUT = do_DELETE = do_HEAD = route
 
     def log_message(self, fmt, *args):
-        sys.stderr.write("%s %s\n" % (self.address_string(), fmt % args))
+        # proxy mögött a valódi kliens IP (és hogy melyik proxyn át jött), különben a kapcsolat címe
+        peer, ip = self.client_address[0], self.client_ip()
+        who = ip if ip == peer else "%s (via %s)" % (ip, peer)
+        sys.stderr.write("%s %s\n" % (who, fmt % args))
 
 
 def main():
@@ -782,6 +793,7 @@ def main():
         print("Belépés: a reverse proxy által küldött %s fejléc" % TRUST_HEADER, flush=True)
     else:
         print("FIGYELEM: nincs beállítva belépés (AUTH_USERS), bárki eléri az adatokat.", file=sys.stderr, flush=True)
+    print("Megbízható proxy (X-Forwarded-For): %s" % (", ".join(sorted(TRUSTED_PROXIES)) or "nincs"), flush=True)
     srv = ThreadingHTTPServer((HOST, PORT), Handler)
     print("Figyel: http://%s:%d" % (HOST, PORT), flush=True)
     try:

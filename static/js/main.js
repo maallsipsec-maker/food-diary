@@ -37,19 +37,22 @@ function route(){
 }
 
 function renderAll(){
-  const lo=$('#btnLogout');
-  if(lo) lo.hidden=SHARE||S.authMode!=='session';
+  $('#logoutWrap').hidden=SHARE||S.authMode!=='session';
   renderProfiles(); renderLog(); renderSummary(); renderPhases();
   if(S.tab==='riport') renderReport();
 }
 
 function wire(){
   initLog(); initForm(); initProfiles(renderAll); initPhases(); initBackup();
-  const lo=$('#btnLogout');
-  if(lo) lo.addEventListener('click',async()=>{
-    try{ await api('POST','/api/logout'); }catch(_){}
-    location.replace('/login');
-  });
+  // Kilépés: a gomb egy kis menüt nyit (ezen az eszközön / minden eszközről)
+  const menu=$('#logoutMenu'), lb=$('#btnLogout');
+  const setMenu=open=>{ menu.hidden=!open; lb.setAttribute('aria-expanded',String(open)); };
+  lb.addEventListener('click',ev=>{ ev.stopPropagation(); setMenu(menu.hidden); });
+  document.addEventListener('click',ev=>{ if(!menu.hidden&&!menu.contains(ev.target)) setMenu(false); });
+  document.addEventListener('keydown',ev=>{ if(ev.key==='Escape'&&!menu.hidden){ setMenu(false); lb.focus(); } });
+  const out=url=>async()=>{ try{ await api('POST',url); }catch(_){} location.replace('/login'); };
+  $('#btnLogoutHere').addEventListener('click',out('/api/logout'));
+  $('#btnLogoutAll').addEventListener('click',out('/api/logout-all'));
   // Az összesítő és a riport időszak/időablak választója együtt mozog
   for(const [ids,key] of [[['#period','#rPeriod'],'period'],[['#win','#rWin'],'win']])
     for(const id of ids) $(id).addEventListener('change',e=>{
