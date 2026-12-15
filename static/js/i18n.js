@@ -12,10 +12,11 @@ import de from './lang/de.js';
 import es from './lang/es.js';
 import fr from './lang/fr.js';
 import pl from './lang/pl.js';
+import pt from './lang/pt.js';
 import zh from './lang/zh.js';
 
-const DICTS={hu,en,de,es,fr,pl,zh};
-export const LANGS={hu:'Magyar',en:'English',de:'Deutsch',es:'Español',fr:'Français',pl:'Polski',zh:'中文'};
+const DICTS={hu,en,de,es,fr,pl,pt,zh};
+export const LANGS={hu:'Magyar',en:'English',de:'Deutsch',es:'Español',fr:'Français',pl:'Polski',pt:'Português',zh:'中文'};
 const KEY='naplo.lang';
 const FALLBACK='hu';
 

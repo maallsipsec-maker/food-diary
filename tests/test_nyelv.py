@@ -15,7 +15,7 @@ def post(path, data):
     return json.load(urllib.request.urlopen(r))
 
 
-for lang in ("en", "de", "es", "fr", "pl", "zh"):
+for lang in ("en", "de", "es", "fr", "pl", "pt", "zh"):
     r = subprocess.run([sys.executable, PROJ + "/tools/i18n_check.py", lang], capture_output=True, text=True)
     assert r.returncode == 0 and "Felesleges kulcs (0)" in r.stdout, r.stdout
 

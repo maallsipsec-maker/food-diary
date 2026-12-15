@@ -2,7 +2,7 @@
 
 **English** · [Magyar](README.hu.md) · [Deutsch](README.de.md) · [Español](README.es.md)
 
-A small self-hosted web app for families to log a child's meals, symptoms and stool, and to hand a clear summary to the doctor. UI in English, Hungarian, German, Spanish, French, Polish and Chinese.
+A small self-hosted web app for families to log a child's meals, symptoms and stool, and to hand a clear summary to the doctor. UI in English, Hungarian, German, Spanish, French, Polish, Portuguese and Chinese.
 
 - Meals with ingredients, the 14 EU allergens, digestive triggers (FODMAP, histamine, fat…) and food origin
 - Symptoms with severity, duration and the meal they followed; stool on the Bristol scale
@@ -105,7 +105,7 @@ docker compose exec naplo python -c "import sqlite3;s=sqlite3.connect('/data/nap
 
 ## Languages
 
-English, Hungarian, German, Spanish, French, Polish and Chinese. The UI follows the browser language (Hungarian if there is no dictionary for it) and can be switched in the header, on the login page and in the report; the choice is remembered per browser.
+English, Hungarian, German, Spanish, French, Polish, Portuguese and Chinese. The UI follows the browser language (Hungarian if there is no dictionary for it) and can be switched in the header, on the login page and in the report; the choice is remembered per browser.
 
 Stored values (allergens, symptoms, triggers, origin, preparation, duration) stay in Hungarian in the database, so switching language never affects existing entries; only their display is translated.
 
@@ -139,7 +139,7 @@ static/js/profile.js      child profiles
 static/js/backup.js       export / import
 static/js/theme.js        theme switcher
 static/js/i18n.js         translations: t(), tv(), applyDom()
-static/js/lang/*.js       dictionaries: hu (base), en, de, es, fr, pl, zh
+static/js/lang/*.js       dictionaries: hu (base), en, de, es, fr, pl, pt, zh
 static/js/util.js         DOM and date helpers
 static/js/vendor/qrcode.js  QR code generator (Kazuhiko Arase, MIT)
 tests/                    end-to-end tests: sh tests/run.sh

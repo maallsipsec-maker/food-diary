@@ -2,7 +2,7 @@
 
 [English](README.md) · [Magyar](README.hu.md) · **Deutsch** · [Español](README.es.md)
 
-Eine kleine selbst gehostete Web-App, mit der Familien Mahlzeiten, Symptome und Stuhlgang eines Kindes erfassen und dem Arzt eine übersichtliche Auswertung mitgeben können. Oberfläche auf Deutsch, Englisch, Ungarisch, Spanisch, Französisch, Polnisch und Chinesisch.
+Eine kleine selbst gehostete Web-App, mit der Familien Mahlzeiten, Symptome und Stuhlgang eines Kindes erfassen und dem Arzt eine übersichtliche Auswertung mitgeben können. Oberfläche auf Deutsch, Englisch, Ungarisch, Spanisch, Französisch, Polnisch, Portugiesisch und Chinesisch.
 
 - Mahlzeiten mit Zutaten, den 14 EU-Allergenen, Verdauungsauslösern (FODMAP, Histamin, Fett…) und Herkunft des Essens
 - Symptome mit Stärke, Dauer und der Mahlzeit, nach der sie auftraten; Stuhlgang nach der Bristol-Skala
@@ -105,7 +105,7 @@ docker compose exec naplo python -c "import sqlite3;s=sqlite3.connect('/data/nap
 
 ## Sprachen
 
-Deutsch, Englisch, Ungarisch, Spanisch, Französisch, Polnisch und Chinesisch. Die Oberfläche folgt der Browsersprache (Ungarisch, falls es dafür kein Wörterbuch gibt) und lässt sich in der Kopfzeile, auf der Anmeldeseite und im Bericht umstellen; die Wahl wird pro Browser gespeichert.
+Deutsch, Englisch, Ungarisch, Spanisch, Französisch, Polnisch, Portugiesisch und Chinesisch. Die Oberfläche folgt der Browsersprache (Ungarisch, falls es dafür kein Wörterbuch gibt) und lässt sich in der Kopfzeile, auf der Anmeldeseite und im Bericht umstellen; die Wahl wird pro Browser gespeichert.
 
 Gespeicherte Werte (Allergene, Symptome, Auslöser, Herkunft, Zubereitung, Dauer) bleiben in der Datenbank ungarisch, ein Sprachwechsel betrifft vorhandene Einträge also nie; nur ihre Anzeige wird übersetzt.
 

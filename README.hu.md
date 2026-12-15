@@ -2,7 +2,7 @@
 
 [English](README.md) · **Magyar** · [Deutsch](README.de.md) · [Español](README.es.md)
 
-Önhosztolt webes napló gyerekek étkezéséről, tüneteiről és székletéről, orvosnak átadható összesítővel és riporttal. Felület: magyar, angol, német, spanyol, francia, lengyel, kínai.
+Önhosztolt webes napló gyerekek étkezéséről, tüneteiről és székletéről, orvosnak átadható összesítővel és riporttal. Felület: magyar, angol, német, spanyol, francia, lengyel, portugál, kínai.
 
 > **Fontos:** a napló gyakorisági kimutatást ad, nem diagnózist, és nem helyettesíti az orvost. Ételt vagy ételcsoportot csak orvossal (allergológus, gasztroenterológus) egyeztetve hagyjatok el: a korai kihagyás elronthatja a vizsgálati eredményeket. Akut tüneteknél (légzési nehézség, arc- vagy nyelvduzzanat, ismétlődő hányás, aluszékonyság) azonnal hívjátok a 112-t.
 
@@ -25,7 +25,7 @@ static/js/share.js        megosztó link + QR
 static/js/form.js         rögzítő/szerkesztő űrlap
 static/js/util.js         DOM- és dátumsegédek
 static/js/i18n.js         többnyelvűség: t(), tv(), applyDom()
-static/js/lang/*.js       szótárak: hu (alap), en, de, es, fr, pl, zh
+static/js/lang/*.js       szótárak: hu (alap), en, de, es, fr, pl, pt, zh
 static/js/vendor/qrcode.js  QR-kód generátor (Kazuhiko Arase, MIT)
 tests/                    e2e tesztek: sh tests/run.sh
 tools/build-deploy.sh     bemásolható frissítő script előállítása
@@ -136,7 +136,7 @@ Ha a reverse proxy végzi a belépést (Authelia stb.), a `/r/*` és az `/api/sh
 
 ## Nyelvek
 
-Magyar, angol, német, spanyol, francia, lengyel és kínai. Alapból a böngésző nyelvét választja (ha nincs hozzá szótár, magyar); a fejlécben és a
+Magyar, angol, német, spanyol, francia, lengyel, portugál és kínai. Alapból a böngésző nyelvét választja (ha nincs hozzá szótár, magyar); a fejlécben és a
 bejelentkező oldalon lévő választóval átállítható, böngészőnként megjegyzi. A szótárak a `static/js/lang/` mappában vannak.
 
 Új nyelv:

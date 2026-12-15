@@ -2,7 +2,7 @@
 
 [English](README.md) · [Magyar](README.hu.md) · [Deutsch](README.de.md) · **Español**
 
-Una pequeña aplicación web autoalojada para que las familias registren las comidas, los síntomas y las deposiciones de un niño y entreguen al médico un resumen claro. Interfaz en español, inglés, húngaro, alemán, francés, polaco y chino.
+Una pequeña aplicación web autoalojada para que las familias registren las comidas, los síntomas y las deposiciones de un niño y entreguen al médico un resumen claro. Interfaz en español, inglés, húngaro, alemán, francés, polaco, portugués y chino.
 
 - Comidas con ingredientes, los 14 alérgenos de la UE, desencadenantes digestivos (FODMAP, histamina, grasa…) y origen de la comida
 - Síntomas con intensidad, duración y la comida tras la que aparecieron; heces según la escala de Bristol
@@ -105,7 +105,7 @@ docker compose exec naplo python -c "import sqlite3;s=sqlite3.connect('/data/nap
 
 ## Idiomas
 
-Español, inglés, húngaro, alemán, francés, polaco y chino. La interfaz sigue el idioma del navegador (húngaro si no hay diccionario para él) y se puede cambiar en la cabecera, en la página de inicio de sesión y en el informe; la elección se guarda por navegador.
+Español, inglés, húngaro, alemán, francés, polaco, portugués y chino. La interfaz sigue el idioma del navegador (húngaro si no hay diccionario para él) y se puede cambiar en la cabecera, en la página de inicio de sesión y en el informe; la elección se guarda por navegador.
 
 Los valores guardados (alérgenos, síntomas, desencadenantes, origen, preparación, duración) permanecen en húngaro en la base de datos, así que cambiar de idioma nunca afecta a los registros existentes; solo se traduce cómo se muestran.
 
