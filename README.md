@@ -67,13 +67,22 @@ A profilok előtti adatbázisnál a szerver első induláskor létrehozza az els
 
 A korábbi verzió a Bristol-értéket a tünetbejegyzésben tárolta; a szerver első induláskor ezeket egyszer átalakítja külön széklet-bejegyzéssé (`meta.migr_stool`).
 
-## Indítás
+## Indítás (Docker)
+
+Kész kép a GitHub Packages-ből (`ghcr.io/maallsipsec-maker/food-diary`, amd64 és arm64, minden kiadáskor frissül):
 
 ```
-docker compose up -d --build
+docker run -d --name naplo --restart unless-stopped -p 127.0.0.1:8080:8080 -v naplo-data:/data \
+  -e AUTH_USERS="anna:jelszo1,bela:jelszo2" ghcr.io/maallsipsec-maker/food-diary:latest
 ```
 
-Előtte a `docker-compose.yml`-ben írd át a jelszavakat. A konténer a `127.0.0.1:8080` címen figyel, a reverse proxy mutasson rá az aldomainről, például Caddy-vel:
+Vagy a `docker-compose.yml`-lel: `docker compose pull && docker compose up -d` (kész kép), illetve `docker compose up -d --build` (saját build a forrásból). Előtte írd át benne a jelszavakat. Az adatbázis a `naplo-data` kötetben van, frissítéskor (új kép) megmarad.
+
+Reverse proxy mögött a proxy a konténer felől a Docker-hálózat átjárójaként látszik; ezt a címet add meg `TRUSTED_PROXIES`-ben (`docker network inspect`), különben a belépési korlát mindenkit egy IP-nek lát.
+
+A Docker-képet a `.github/workflows/docker.yml` építi és teszi közzé, amikor a GitHubon új kiadás (Release, pl. `v1.2.0` tag) jelenik meg; kézzel is indítható az Actions fülön.
+
+A konténer a `127.0.0.1:8080` címen figyel, a reverse proxy mutasson rá az aldomainről, például Caddy-vel:
 
 ```
 naplo.pelda.hu {

@@ -1,10 +1,16 @@
 services:
   naplo:
+    # Kész kép a GitHub Packages-ből: docker compose pull && docker compose up -d
+    # Saját build a forrásból:        docker compose up -d --build
+    image: ghcr.io/maallsipsec-maker/food-diary:latest
     build: .
     restart: unless-stopped
     environment:
       # felhasználó:jelszó párok vesszővel elválasztva (a jelszóban nem lehet vessző)
       AUTH_USERS: "anna:CSERELD-LE-1,bela:CSERELD-LE-2"
+      # A reverse proxy a konténer felől a Docker-hálózat átjárójaként látszik (pl. 172.18.0.1,
+      # lásd: docker network inspect). Ha ezt megadod, a belépési korlát a valódi kliens-IP szerint számol.
+      # TRUSTED_PROXIES: "172.18.0.1"
     volumes:
       - naplo-data:/data
     ports:

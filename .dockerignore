@@ -1,0 +1,10 @@
+# A képbe csak a server.py és a static/ kerül (lásd Dockerfile); a többit ne küldje a build-környezetbe.
+.git
+.github
+tests
+tools
+data
+*.db
+*.db-*
+naplo-deploy.sh
+__pycache__
