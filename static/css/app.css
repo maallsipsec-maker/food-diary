@@ -542,6 +542,7 @@ body.login-page{
   color:var(--muted);
   letter-spacing:-0.01em;
 }
+.login-logo{display:block; width:112px; height:112px; margin:4px auto -6px}
 .login-card{
   background:var(--surface);
   border:1px solid var(--line);
