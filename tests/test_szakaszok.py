@@ -43,7 +43,7 @@ try:
         assert call("/api/phases", {**b, "profile": pid}, "POST")[0] == 400, b
     assert call("/api/phases", bad[-1], "POST")[0] == 400
     # kezelés típus: a szakasz kihágást nem számol, felirata "Kezelés: …"
-    _, tr = call("/api/phases", {"kind": "treat", "subject": "H. pylori eradikáció", "start": day(1), "profile": pid}, "POST")
+    _, tr = call("/api/phases", {"kind": "treat", "subject": "Antibiotikum-kúra", "start": day(1), "profile": pid}, "POST")
     assert tr and next(p for p in call("/api/state")[1]["phases"] if p["id"] == tr["id"])["kind"] == "treat"
     assert call("/api/phases/" + tr["id"], method="DELETE")[0] == 204
     # profil törlése nem engedett, ha szakasza van

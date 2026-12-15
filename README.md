@@ -1,5 +1,9 @@
 # Étkezés- és tünetnapló
 
+> **Food & symptom diary for children (Hungarian UI).** A small self-hosted web app for families to log a child's meals (ingredients, the 14 EU allergens, digestive triggers), symptoms and stool (Bristol scale), and to hand a summary to the doctor: frequency tables against the overall baseline, elimination / reintroduction / treatment phases, a printable report and an expiring share link with QR code. Several child profiles, login page with sessions, light/dark theme. Python standard library + SQLite, no external dependencies, no third-party requests from the browser. Licensed under MIT.
+
+> **Fontos:** a napló gyakorisági kimutatást ad, nem diagnózist, és nem helyettesíti az orvost. Ételt vagy ételcsoportot csak orvossal (allergológus, gasztroenterológus) egyeztetve hagyjatok el: a korai kihagyás elronthatja a vizsgálati eredményeket. Akut tüneteknél (légzési nehézség, arc- vagy nyelvduzzanat, ismétlődő hányás, aluszékonyság) azonnal hívjátok a 112-t.
+
 Python szerver (csak standard könyvtár) + statikus felület, SQLite adatbázissal. Nincs külső függőség, a böngésző sem tölt be semmit más hostról.
 
 ## Felépítés
@@ -119,3 +123,7 @@ Ha a reverse proxy végzi a belépést (Authelia stb.), a `/r/*` és az `/api/sh
 ## Tesztek
 
 `sh tests/run.sh` – minden teszt saját ideiglenes adatbázissal és porttal fut. Kell hozzá: `pip install playwright opencv-python` és `playwright install chromium`.
+
+## Licenc
+
+MIT, lásd [LICENSE](LICENSE). A beépített QR-kód könyvtár (`static/js/vendor/qrcode.js`, qrcode-generator, © Kazuhiko Arase) szintén MIT licencű; a licencsor a fájl elején megmarad.
