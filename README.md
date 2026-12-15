@@ -74,7 +74,7 @@ naplo.pelda.hu {
 }
 ```
 
-HTTPS nélkül ne tedd ki: a Basic belépés jelszava különben titkosítatlanul megy.
+HTTPS nélkül ne tedd ki: a belépés jelszava és a munkamenet-süti különben titkosítatlanul megy.
 
 ## Proxmox LXC, Docker nélkül
 
@@ -94,7 +94,8 @@ A szolgáltatás a `naplo` felhasználóval fut, az adat a `/var/lib/naplo/naplo
 
 ## Belépés
 
-- `AUTH_USERS="anna:jelszo,bela:jelszo"`: HTTP Basic, a bejegyzések mellett a felhasználónév jelenik meg.
+- `AUTH_USERS="anna:jelszo,bela:jelszo"`: bejelentkező oldal (`/login`) és munkamenet-süti (HttpOnly, SameSite=Lax, https proxy mögött Secure), „maradjak bejelentkezve” 30 napig, különben 1 napig. A bejegyzések mellett a felhasználónév jelenik meg. Szkriptekhez a HTTP Basic is működik. A jelszóban nem lehet vessző; a felhasználónévben kettőspont.
+- Próbálkozás-korlát: 5 percen belül IP-nként 10, összesen 50 hibás belépés után 429. Az IP a kapcsolat címe; reverse proxy mögött a proxy címét add meg: `TRUSTED_PROXIES=192.168.1.10` (alap: `127.0.0.1,::1`), ekkor az `X-Forwarded-For` utolsó, a proxy által hozzáfűzött eleme számít. Az összesített korlát IP-cserélgetés ellen véd, támadás alatt a jogos belépést is 5 percre megállíthatja.
 - Ha a proxy végzi a belépést (Authelia, Authentik stb.): `TRUST_PROXY_USER_HEADER=Remote-User`, és a szerverhez csak a proxyn át lehessen hozzáférni.
 - Egyik sincs megadva: bárki beléphet, csak teszthez jó.
 

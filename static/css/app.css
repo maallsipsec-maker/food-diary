@@ -133,6 +133,7 @@ button,input,select,textarea{font:inherit; color:inherit}
 /* Fejléc és profilválasztó */
 .head{display:flex; flex-direction:column; gap:12px}
 .head-top{display:flex; align-items:center; justify-content:space-between; gap:12px}
+.head-actions{display:inline-flex; align-items:center; gap:8px; flex-shrink:0}
 
 .theme-sel{
   display:inline-flex;
@@ -158,6 +159,18 @@ button,input,select,textarea{font:inherit; color:inherit}
   box-shadow:var(--shadow-sm);
 }
 .theme-sel .t-a{font-weight:700; font-size:12.5px; line-height:1}
+
+.logout-btn{
+  width:36px; height:36px;
+  display:inline-flex; align-items:center; justify-content:center;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:var(--surface);
+  color:var(--muted);
+  cursor:pointer; padding:0;
+  box-shadow:var(--shadow-sm);
+}
+.logout-btn:hover{color:var(--sym); border-color:var(--sym); background:var(--sym-soft)}
 
 .who-field{display:flex; flex-direction:column; gap:4px; min-width:0}
 .prof-row{
@@ -400,6 +413,7 @@ summary.day-head h3::before{
 }
 .btn:hover{border-color:var(--accent)}
 .btn:active{transform:scale(.98)}
+.btn.full{width:100%; padding:12px 18px; font-size:15.5px}
 .btn.primary{
   background:var(--accent);
   border-color:var(--accent);
@@ -434,7 +448,7 @@ summary.day-head h3::before{
 .bar-in .btn{padding:11px 6px; border-radius:13px; box-shadow:none; font-size:14px}
 
 /* Űrlap elemek és egyedi jelölőnégyzetek */
-input[type=text],input[type=date],input[type=datetime-local],select,textarea{
+input[type=text],input[type=password],input[type=date],input[type=datetime-local],select,textarea{
   width:100%;
   background:var(--surface);
   border:1px solid var(--line-strong);
@@ -499,6 +513,64 @@ fieldset{border:0; padding:0; margin:0; min-width:0}
   transform:rotate(-45deg) scale(1);
 }
 .check input[type="checkbox"]:active{transform:scale(.92)}
+
+/* Bejelentkező oldal */
+body.login-page{
+  min-height:100dvh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding-block:24px;
+}
+.login-wrap{
+  width:100%;
+  max-width:420px;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+.login-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:0 2px;
+}
+.login-brand{
+  font-weight:700;
+  font-size:15px;
+  color:var(--muted);
+  letter-spacing:-0.01em;
+}
+.login-card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:20px;
+  padding:24px 22px;
+  display:flex;
+  flex-direction:column;
+  gap:18px;
+  box-shadow:var(--shadow-md);
+}
+.login-head{display:flex; flex-direction:column; gap:5px}
+.login-sub{margin:0; font-size:14px; color:var(--muted); line-height:1.45}
+.pw-wrap{position:relative; display:flex; align-items:center}
+.pw-wrap input{padding-right:44px}
+.pw-toggle{
+  position:absolute; right:6px;
+  width:34px; height:34px;
+  display:inline-flex; align-items:center; justify-content:center;
+  border:0; border-radius:8px;
+  background:transparent; color:var(--muted);
+  cursor:pointer; padding:0;
+}
+.pw-toggle:hover{color:var(--ink); background:var(--surface-2)}
+.login-foot{
+  margin:0;
+  text-align:center;
+  font-size:12.5px;
+  color:var(--muted);
+}
 
 /* Alsó rögzítő lap (Sheet / Modal) */
 .sheet{position:fixed; inset:0; z-index:20; display:flex; align-items:flex-end; justify-content:center}
@@ -848,7 +920,7 @@ label.btn{cursor:pointer}
 .fold.more p{font-size:13.5px; color:var(--muted); margin:0}
 
 @media (prefers-reduced-motion:no-preference){
-  .pill,.btn,.tabs a,.chip span,.sev-radios span,.theme-sel button{
+  .pill,.btn,.tabs a,.chip span,.sev-radios span,.theme-sel button,.logout-btn{
     transition:background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease, transform .1s ease;
   }
 }

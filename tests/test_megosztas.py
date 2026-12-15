@@ -66,7 +66,10 @@ try:
         assert pg.locator("#repDoc h1").count() == 1
         pg.close(); ctx.close()
         # 2) belépett felület: link létrehozás, másolás-mező, lista, visszavonás
-        ctx = br.new_context(viewport={"width": 1000, "height": 900}, http_credentials={"username": "anna", "password": "pw1"})
+        # a böngésző bejelentkező oldalon lép be (session süti); a sütit a kontextus megtartja
+        ctx = br.new_context(viewport={"width": 1000, "height": 900})
+        r = ctx.request.post(B + "/api/login", data={"username": "anna", "password": "pw1", "remember": True})
+        assert r.ok, r.status
         pg = ctx.new_page()
         pg.on("pageerror", lambda x: errors.append(str(x)))
         pg.goto(B + "/#riport"); pg.wait_for_selector("#repDoc h1")

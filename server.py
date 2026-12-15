@@ -2,7 +2,9 @@
 """Étkezés- és tünetnapló: egyfájlos szerver, csak a Python standard könyvtárát használja.
 
 Környezeti változók:
-  AUTH_USERS               "anna:jelszo1,bela:jelszo2" (HTTP Basic). A jelszóban nem lehet vessző.
+  AUTH_USERS               "anna:jelszo1,bela:jelszo2" (bejelentkező oldal + session süti). A jelszóban nem lehet vessző.
+  TRUSTED_PROXIES          a reverse proxy IP-címei vesszővel (alap: 127.0.0.1,::1). Csak tőlük fogadja el
+                           az X-Forwarded-For utolsó elemét a belépési próbálkozások számolásához.
   TRUST_PROXY_USER_HEADER  pl. "X-Forwarded-User": a bejelentkezést a reverse proxy végzi,
                            a szerver az ebben a fejlécben kapott nevet használja.
   DB_PATH                  SQLite fájl (alap: ./data/naplo.db)
@@ -19,7 +21,9 @@ import re
 import secrets
 import sqlite3
 import sys
+import threading
 import time
+from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -31,6 +35,7 @@ PORT = int(os.environ.get("PORT", "8080"))
 TRUST_HEADER = os.environ.get("TRUST_PROXY_USER_HEADER", "").strip()
 MAX_BODY = 64 * 1024
 MAX_IMPORT = 20 * 1024 * 1024   # teljes adat importja
+SESSION_COOKIE = "naplo_sid"
 
 USERS = {}
 for pair in filter(None, (p.strip() for p in os.environ.get("AUTH_USERS", "").split(","))):
@@ -48,13 +53,22 @@ DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 ID_RE = re.compile(r"^[0-9a-f]{16}$")
 TOKEN_RE = r"[A-Za-z0-9_-]{43}"
 
+# Sikertelen belépések nyilvántartása IP szerint és összesen (brute-force védelem)
+LOGIN_FAILS = {}
+LOGIN_ALL = []                 # minden sikertelen próbálkozás ideje: IP-cserélgetés ellen
+LOGIN_LOCK = threading.Lock()
+FAIL_WINDOW, FAIL_PER_IP, FAIL_TOTAL = 300, 10, 50   # 5 percen belül
+TRUSTED_PROXIES = {p.strip() for p in os.environ.get("TRUSTED_PROXIES", "127.0.0.1,::1").split(",") if p.strip()}
+
 # Statikus fájlok: induláskor felvett fehérlista (/static/... -> fájl), így útvonal-trükközéssel nem érhető el más.
 STATIC = HERE / "static"
 CTYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
           ".html": "text/html; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png"}
 STATIC_FILES = {"/static/" + f.relative_to(STATIC).as_posix(): f
-                for f in STATIC.rglob("*") if f.is_file() and f.suffix in CTYPES and f.name != "index.html"}
+                for f in STATIC.rglob("*") if f.is_file() and f.suffix in CTYPES and f.name not in ("index.html", "login.html")}
 INDEX = STATIC / "index.html"
+LOGIN = STATIC / "login.html"
+
 # Lejárt, visszavont vagy ismeretlen megosztó link
 GONE_PAGE = """<!doctype html>
 <html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -63,6 +77,7 @@ GONE_PAGE = """<!doctype html>
 <body><main class="wrap"><h1>Étkezés- és tünetnapló</h1>
 <p class="alert">Ez a link lejárt, vagy visszavonták. Kérj újat attól, aki küldte.</p></main></body></html>
 """.encode("utf-8")
+
 # Nincs inline script/stílus: minden a static/ mappából jön.
 CSP = ("default-src 'self'; style-src 'self'; script-src 'self'; "
        "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
@@ -90,6 +105,8 @@ def init_db():
         c.execute("CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT NOT NULL)")
         c.execute("CREATE TABLE IF NOT EXISTS shares("
                   "id TEXT PRIMARY KEY, th TEXT NOT NULL UNIQUE, exp INTEGER NOT NULL, created INTEGER NOT NULL, by TEXT)")
+        c.execute("CREATE TABLE IF NOT EXISTS sessions("
+                  "th TEXT PRIMARY KEY, user TEXT NOT NULL, exp INTEGER NOT NULL, created INTEGER NOT NULL)")
         c.execute("CREATE TABLE IF NOT EXISTS profiles(id TEXT PRIMARY KEY, name TEXT NOT NULL, created INTEGER NOT NULL)")
         for table in ("entries", "shares"):
             cols = [r["name"] for r in c.execute("PRAGMA table_info(%s)" % table)]
@@ -283,17 +300,47 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(304, b"", ctype, extra={"ETag": etag}, cache="no-cache")
         self.send(200, body, ctype, extra={"ETag": etag}, cache="no-cache")
 
+    def redirect(self, location):
+        self.send(302, b"", "text/plain; charset=utf-8", extra={"Location": location})
+
+    def get_cookie(self, name):
+        raw = self.headers.get("Cookie", "")
+        if not raw:
+            return ""
+        c = SimpleCookie()
+        try:
+            c.load(raw)
+        except Exception:
+            return ""
+        return c[name].value if name in c else ""
+
+    def session_cookie(self, value, max_age):
+        secure = "; Secure" if self.headers.get("X-Forwarded-Proto", "").lower() == "https" else ""
+        return f"{SESSION_COOKIE}={value}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_age}{secure}"
+
     def share_alive(self, token):
         th = hashlib.sha256(token.encode()).hexdigest()
         with db() as c:
             return c.execute("SELECT 1 FROM shares s JOIN profiles p ON p.id = s.profile WHERE s.th=? AND s.exp >= ?",
                              (th, int(time.time() * 1000))).fetchone() is not None
 
-    def json(self, code, obj):
-        self.send(code, json.dumps(obj, ensure_ascii=False).encode("utf-8"))
+    def json(self, code, obj, extra=None):
+        self.send(code, json.dumps(obj, ensure_ascii=False).encode("utf-8"), extra=extra)
 
     def user(self):
         if USERS:
+            # 1. Munkamenet süti ellenőrzése
+            sid = self.get_cookie(SESSION_COOKIE)
+            if sid and re.fullmatch(TOKEN_RE, sid):
+                th = hashlib.sha256(sid.encode()).hexdigest()
+                now = int(time.time() * 1000)
+                with db() as c:
+                    row = c.execute("SELECT user, exp FROM sessions WHERE th=?", (th,)).fetchone()
+                    if row:
+                        if row["exp"] >= now and row["user"] in USERS:
+                            return row["user"]
+                        c.execute("DELETE FROM sessions WHERE th=?", (th,))
+            # 2. HTTP Basic fallback (pl. API szkriptekhez)
             h = self.headers.get("Authorization", "")
             if h.startswith("Basic "):
                 try:
@@ -327,12 +374,70 @@ class Handler(BaseHTTPRequestHandler):
             self.json(400, {"error": "érvénytelen json"})
             return None
 
+    # ---- belépés / kilépés ----
+    def client_ip(self):
+        """A kliens IP-je a próbálkozások számolásához. Az X-Forwarded-For első elemét a kliens bármire
+        beállíthatja, ezért csak megbízható proxy esetén, és csak az utolsó (a proxy által hozzáfűzött) elemet."""
+        peer = self.client_address[0]
+        xff = [x.strip() for x in self.headers.get("X-Forwarded-For", "").split(",") if x.strip()]
+        return xff[-1] if peer in TRUSTED_PROXIES and xff else peer
+
+    def login(self):
+        if not USERS:
+            return self.json(200, {"ok": True, "me": self.user() or "névtelen"})
+        ip = self.client_ip()
+        now_s = time.time()
+        with LOGIN_LOCK:
+            LOGIN_ALL[:] = [t for t in LOGIN_ALL if now_s - t < FAIL_WINDOW]
+            for k in [k for k, v in LOGIN_FAILS.items() if not v or now_s - v[-1] >= FAIL_WINDOW]:
+                del LOGIN_FAILS[k]          # lejárt bejegyzések: a szótár nem nőhet korlátlanul
+            fails = [t for t in LOGIN_FAILS.get(ip, []) if now_s - t < FAIL_WINDOW]
+            if len(fails) >= FAIL_PER_IP or len(LOGIN_ALL) >= FAIL_TOTAL:
+                return self.json(429, {"error": "Túl sok sikertelen próbálkozás. Próbáld újra 5 perc múlva."})
+        raw = self.body()
+        if raw is None:
+            return
+        username = s(raw.get("username"), 80) if isinstance(raw, dict) else ""
+        password = raw.get("password") if isinstance(raw, dict) and isinstance(raw.get("password"), str) else ""
+        remember = bool(raw.get("remember", True)) if isinstance(raw, dict) else True
+
+        expected = USERS.get(username)
+        # azonos hosszú hash-ek összevetése: a futásidőből a jelszó hossza sem derül ki
+        digest = lambda v: hashlib.sha256(v.encode("utf-8")).digest()
+        ok = hmac.compare_digest(digest(expected or "\0nincs-ilyen-felhasznalo"), digest(password)) and expected is not None
+        if not ok:
+            with LOGIN_LOCK:
+                LOGIN_FAILS.setdefault(ip, []).append(now_s)
+                LOGIN_ALL.append(now_s)
+            return self.json(401, {"error": "Hibás felhasználónév vagy jelszó."})
+
+        with LOGIN_LOCK:
+            LOGIN_FAILS.pop(ip, None)
+
+        max_age = 30 * 86400 if remember else 86400
+        token = secrets.token_urlsafe(32)
+        now_ms = int(time.time() * 1000)
+        exp_ms = now_ms + max_age * 1000
+        with db() as c:
+            c.execute("DELETE FROM sessions WHERE exp < ?", (now_ms,))
+            c.execute("INSERT INTO sessions(th, user, exp, created) VALUES(?,?,?,?)",
+                      (hashlib.sha256(token.encode()).hexdigest(), username, exp_ms, now_ms))
+        self.json(200, {"ok": True, "me": username}, extra={"Set-Cookie": self.session_cookie(token, max_age)})
+
+    def logout(self):
+        sid = self.get_cookie(SESSION_COOKIE)
+        if sid and re.fullmatch(TOKEN_RE, sid):
+            th = hashlib.sha256(sid.encode()).hexdigest()
+            with db() as c:
+                c.execute("DELETE FROM sessions WHERE th=?", (th,))
+        self.json(200, {"ok": True}, extra={"Set-Cookie": self.session_cookie("", 0)})
+
     # ---- útvonalak ----
     def route(self):
         path = urlparse(self.path).path
         if path == "/healthz" and self.command in ("GET", "HEAD"):
             return self.send(200, b"ok", "text/plain; charset=utf-8")
-        # statikus JS/CSS: belépés nélkül is (a megosztó linkhez kell), adatot nem tartalmaz
+        # statikus JS/CSS: belépés nélkül is (a megosztó linkhez és a login oldalhoz kell), adatot nem tartalmaz
         f = STATIC_FILES.get(path)
         if f and self.command in ("GET", "HEAD"):
             return self.send_file(f.read_bytes(), CTYPES[f.suffix])
@@ -346,10 +451,23 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/shared/(%s)" % TOKEN_RE, path)
         if m and self.command == "GET":
             return self.shared(m.group(1))
+
+        # belépő oldal és auth végpontok
+        if path == "/login" and self.command in ("GET", "HEAD"):
+            if not USERS or self.user() is not None:   # proxy-belépésnél vagy belépés nélkül nincs mit kitölteni
+                return self.redirect("/")
+            return self.send_file(LOGIN.read_bytes(), "text/html; charset=utf-8")
+        if path == "/api/login" and self.command == "POST":
+            return self.login()
+        if path == "/api/logout" and self.command == "POST":
+            return self.logout()
+
         me = self.user()
         if me is None:
-            return self.send(401, b'{"error":"belepes kell"}',
-                             extra={"WWW-Authenticate": 'Basic realm="Naplo", charset="UTF-8"'})
+            if path in ("/", "/index.html") and self.command in ("GET", "HEAD"):
+                return self.redirect("/login")
+            return self.json(401, {"error": "belepes kell"})
+
         if path in ("/", "/index.html") and self.command in ("GET", "HEAD"):
             return self.send_file(INDEX.read_bytes(), "text/html; charset=utf-8")
         if path == "/api/state" and self.command == "GET":
@@ -395,7 +513,9 @@ class Handler(BaseHTTPRequestHandler):
             phases = load_phases(c)
         entries = [{**json.loads(r["data"]), "id": r["id"], "by": r["by"], "createdAt": r["created"], "profile": r["profile"]}
                    for r in rows]
-        self.json(200, {"me": me, "profiles": [dict(p) for p in profiles], "entries": entries, "phases": phases})
+        auth_mode = "session" if USERS else ("proxy" if TRUST_HEADER else "none")
+        self.json(200, {"me": me, "authMode": auth_mode, "profiles": [dict(p) for p in profiles],
+                        "entries": entries, "phases": phases})
 
     def profile_of(self, c, raw):
         """A kérésben megadott profil, ha létezik; különben None."""
@@ -644,7 +764,7 @@ def main():
         sys.exit("HIBA: az AUTH_USERS és a TRUST_PROXY_USER_HEADER közül csak az egyik adható meg (/etc/naplo.env).")
     init_db()
     if USERS:
-        print("Belépés: HTTP Basic, %d felhasználó" % len(USERS), flush=True)
+        print("Belépés: bejelentkező oldal (session), %d felhasználó" % len(USERS), flush=True)
     elif TRUST_HEADER:
         print("Belépés: a reverse proxy által küldött %s fejléc" % TRUST_HEADER, flush=True)
     else:

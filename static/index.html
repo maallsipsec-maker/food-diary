@@ -14,10 +14,15 @@
   <header class="head" id="mainHead">
     <div class="head-top">
       <h1>Étkezés- és tünetnapló</h1>
-      <div id="themeSel" class="theme-sel" role="group" aria-label="Téma">
-        <button type="button" data-t="" title="Automatikus (rendszer szerint)" aria-label="Automatikus téma" aria-pressed="true"><span aria-hidden="true" class="t-a">A</span></button>
-        <button type="button" data-t="light" title="Világos" aria-label="Világos téma" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
-        <button type="button" data-t="dark" title="Sötét" aria-label="Sötét téma" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <div class="head-actions">
+        <div id="themeSel" class="theme-sel" role="group" aria-label="Téma">
+          <button type="button" data-t="" title="Automatikus (rendszer szerint)" aria-label="Automatikus téma" aria-pressed="true"><span aria-hidden="true" class="t-a">A</span></button>
+          <button type="button" data-t="light" title="Világos" aria-label="Világos téma" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
+          <button type="button" data-t="dark" title="Sötét" aria-label="Sötét téma" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+        </div>
+        <button type="button" class="logout-btn" id="btnLogout" title="Kilépés" aria-label="Kilépés" hidden>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
       </div>
     </div>
 

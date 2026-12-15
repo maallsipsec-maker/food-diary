@@ -5,6 +5,7 @@ import {setStatus} from './util.js';
 export async function api(method,url,body){
   const r=await fetch(url,{method,headers:body?{'Content-Type':'application/json'}:{},
     body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store'});
+  if(r.status===401&&!SHARE){ location.replace('/login'); }
   if(!r.ok){ const e=new Error('http '+r.status); e.status=r.status; throw e; }
   return r.status===204?null:r.json();
 }
@@ -35,6 +36,7 @@ export async function load(){
     const d=await api('GET',SHARE?'/api/shared/'+SHARE:'/api/state');
     const sig=JSON.stringify(d);
     S.me=d.me||'';
+    S.authMode=d.authMode||'none';
     if(sig!==lastSig||!S.loaded){        // csak változáskor rajzol újra (15 mp-es lekérdezés)
       lastSig=sig;
       S.allPhases=d.phases||[];
@@ -48,6 +50,6 @@ export async function load(){
   }catch(e){
     if(!S.loaded){ S.loaded=true; handlers.render(); }
     if(SHARE&&e.status===404){ S.all=S.entries=[]; lastSig=''; handlers.shareGone(); return; }
-    setStatus(e.status===401?'Be kell jelentkezni. Töltsd újra az oldalt.':'A szerver nem érhető el. Ami látszik, lehet, hogy nem friss.');
+    setStatus(e.status===401?'Be kell jelentkezni.':'A szerver nem érhető el. Ami látszik, lehet, hogy nem friss.');
   }
 }

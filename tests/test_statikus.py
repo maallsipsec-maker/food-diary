@@ -28,7 +28,10 @@ try:
     csp = get("/static/js/main.js")[1]["Content-Security-Policy"]
     assert "unsafe-inline" not in csp and "script-src 'self'" in csp, csp
     # a főoldal továbbra is belépéshez kötött, és nincs benne inline script/stílus
-    assert get("/")[0] == 401
+    # belépés nélkül a főoldal a bejelentkező oldalra visz, az API 401
+    final = urllib.request.urlopen(B + "/")
+    assert final.url.endswith("/login") and b'id="loginForm"' in final.read(), final.url
+    assert get("/api/state")[0] == 401
     req = urllib.request.Request(B + "/", headers={"Authorization": "Basic YW5uYTpwdzE="})
     html = urllib.request.urlopen(req).read().decode()
     assert "<script>" not in html and "<style>" not in html and "style=" not in html

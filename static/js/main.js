@@ -6,9 +6,10 @@
 //   share.js   megosztó link + QR         form.js    rögzítő/szerkesztő űrlap
 //   profile.js gyerekprofilok (választó, új, átnevezés, törlés)
 //   phases.js  eliminációs/visszavezetési szakaszok   backup.js  teljes mentés export/import
+//   login.js   bejelentkező oldal (külön oldal, nem ez tölti be)
 import {$,h} from './util.js';
 import {S,SHARE} from './model.js';
-import {load,onData} from './data.js';
+import {api,load,onData} from './data.js';
 import {renderLog,initLog} from './log.js';
 import {renderSummary,copySummary} from './summary.js';
 import {renderReport,printReport} from './report.js';
@@ -35,10 +36,20 @@ function route(){
   window.scrollTo(0,0);
 }
 
-function renderAll(){ renderProfiles(); renderLog(); renderSummary(); renderPhases(); if(S.tab==='riport') renderReport(); }
+function renderAll(){
+  const lo=$('#btnLogout');
+  if(lo) lo.hidden=SHARE||S.authMode!=='session';
+  renderProfiles(); renderLog(); renderSummary(); renderPhases();
+  if(S.tab==='riport') renderReport();
+}
 
 function wire(){
   initLog(); initForm(); initProfiles(renderAll); initPhases(); initBackup();
+  const lo=$('#btnLogout');
+  if(lo) lo.addEventListener('click',async()=>{
+    try{ await api('POST','/api/logout'); }catch(_){}
+    location.replace('/login');
+  });
   // Az összesítő és a riport időszak/időablak választója együtt mozog
   for(const [ids,key] of [[['#period','#rPeriod'],'period'],[['#win','#rWin'],'win']])
     for(const id of ids) $(id).addEventListener('change',e=>{
