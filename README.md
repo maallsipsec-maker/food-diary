@@ -1,6 +1,6 @@
 # Food & Symptom Diary
 
-**English** · [Magyar](README.hu.md) · [Deutsch](README.de.md) · [Español](README.es.md)
+**English** · [Magyar](README.hu.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · [Polski](README.pl.md) · [Português](README.pt.md) · [中文](README.zh.md)
 
 A small self-hosted web app for families to log a child's meals, symptoms and stool, and to hand a clear summary to the doctor. UI in English, Hungarian, German, Spanish, French, Polish, Portuguese and Chinese.
 
@@ -52,7 +52,7 @@ systemctl enable --now naplo
 
 Update to a new version from the unpacked folder: `sh deploy.sh` (database and passwords are kept).
 
-If you cannot upload files to the container: `sh tools/build-deploy.sh` creates `naplo-deploy.sh`, a single file containing the whole program (with backup, checksum and automatic rollback). Copy it to the container and run `sh naplo-deploy.sh`. It is ~130 KB: transfer it as a file, pasting it into a terminal may freeze the console. Each GitHub release also has it attached.
+Single-file update: `sh tools/build-deploy.sh` creates `naplo-deploy.sh`, a single file containing the whole program (with backup, checksum and automatic rollback). Copy it to the container and run `sh naplo-deploy.sh`. It is ~170 KB: transfer it as a file, pasting it into a terminal may freeze the console. Each GitHub release also has it attached.
 
 The service runs as user `naplo`, data is in `/var/lib/naplo/naplo.db`. Point the reverse proxy to port 8080 of the container and firewall the port to the proxy only. Proxmox container backups (`vzdump`) include the database.
 

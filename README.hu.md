@@ -1,6 +1,6 @@
 # Étkezés- és tünetnapló
 
-[English](README.md) · **Magyar** · [Deutsch](README.de.md) · [Español](README.es.md)
+[English](README.md) · **Magyar** · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · [Polski](README.pl.md) · [Português](README.pt.md) · [中文](README.zh.md)
 
 Önhosztolt webes napló gyerekek étkezéséről, tüneteiről és székletéről, orvosnak átadható összesítővel és riporttal. Felület: magyar, angol, német, spanyol, francia, lengyel, portugál, kínai.
 
@@ -106,7 +106,7 @@ systemctl enable --now naplo
 
 Frissítés új verzióra, a kicsomagolt mappából: `sh deploy.sh` (az adatbázist és a jelszavakat nem érinti).
 
-Ha a CT-re nem lehet fájlt feltölteni: `sh tools/build-deploy.sh` előállítja a `naplo-deploy.sh`-t, ami egyetlen bemásolható fájlban tartalmazza a programot (mentéssel, ellenőrzőösszeggel, hiba esetén visszaállítással). A CT-n: `nano /root/naplo-deploy.sh`, beillesztés, majd `sh /root/naplo-deploy.sh`.
+Egyfájlos frissítés: `sh tools/build-deploy.sh` előállítja a `naplo-deploy.sh`-t, ami egyetlen fájlban tartalmazza a programot (mentéssel, ellenőrzőösszeggel, hiba esetén visszaállítással). Másold fel a CT-re fájlként (pl. `scp`-vel), és futtasd: `sh naplo-deploy.sh`. Kb. 170 KB, terminálba beillesztve lefagyhat a konzol. Minden GitHub-kiadáshoz csatolva is megtalálható.
 
 A szolgáltatás a `naplo` felhasználóval fut, az adat a `/var/lib/naplo/naplo.db` fájlban van. A reverse proxy a CT címének 8080-as portjára mutasson, a portot tűzfalazd le a proxyra. A Proxmox CT-mentés (`vzdump`) az adatbázist is viszi.
 

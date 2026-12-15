@@ -1,6 +1,6 @@
 # Ernährungs- und Symptomtagebuch
 
-[English](README.md) · [Magyar](README.hu.md) · **Deutsch** · [Español](README.es.md)
+[English](README.md) · [Magyar](README.hu.md) · **Deutsch** · [Español](README.es.md) · [Français](README.fr.md) · [Polski](README.pl.md) · [Português](README.pt.md) · [中文](README.zh.md)
 
 Eine kleine selbst gehostete Web-App, mit der Familien Mahlzeiten, Symptome und Stuhlgang eines Kindes erfassen und dem Arzt eine übersichtliche Auswertung mitgeben können. Oberfläche auf Deutsch, Englisch, Ungarisch, Spanisch, Französisch, Polnisch, Portugiesisch und Chinesisch.
 
@@ -52,7 +52,7 @@ systemctl enable --now naplo
 
 Update auf eine neue Version im entpackten Ordner: `sh deploy.sh` (Datenbank und Passwörter bleiben erhalten).
 
-Falls keine Dateien in den Container hochgeladen werden können: `sh tools/build-deploy.sh` erzeugt `naplo-deploy.sh`, eine einzelne Datei mit dem ganzen Programm (mit Sicherung, Prüfsumme und automatischem Rollback). In den Container kopieren und `sh naplo-deploy.sh` ausführen. Sie ist ca. 130 KB groß: als Datei übertragen, Einfügen ins Terminal kann die Konsole einfrieren. Jedem GitHub-Release ist sie ebenfalls angehängt.
+Update mit einer einzigen Datei: `sh tools/build-deploy.sh` erzeugt `naplo-deploy.sh`, eine einzelne Datei mit dem ganzen Programm (mit Sicherung, Prüfsumme und automatischem Rollback). In den Container kopieren und `sh naplo-deploy.sh` ausführen. Sie ist ca. 170 KB groß: als Datei übertragen, Einfügen ins Terminal kann die Konsole einfrieren. Jedem GitHub-Release ist sie ebenfalls angehängt.
 
 Der Dienst läuft als Benutzer `naplo`, die Daten liegen in `/var/lib/naplo/naplo.db`. Den Reverse Proxy auf Port 8080 des Containers zeigen lassen und den Port per Firewall nur für den Proxy öffnen. Proxmox-Container-Backups (`vzdump`) enthalten die Datenbank.
 

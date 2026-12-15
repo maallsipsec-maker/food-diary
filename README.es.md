@@ -1,6 +1,6 @@
 # Diario de comidas y síntomas
 
-[English](README.md) · [Magyar](README.hu.md) · [Deutsch](README.de.md) · **Español**
+[English](README.md) · [Magyar](README.hu.md) · [Deutsch](README.de.md) · **Español** · [Français](README.fr.md) · [Polski](README.pl.md) · [Português](README.pt.md) · [中文](README.zh.md)
 
 Una pequeña aplicación web autoalojada para que las familias registren las comidas, los síntomas y las deposiciones de un niño y entreguen al médico un resumen claro. Interfaz en español, inglés, húngaro, alemán, francés, polaco, portugués y chino.
 
@@ -52,7 +52,7 @@ systemctl enable --now naplo
 
 Actualizar a una nueva versión desde la carpeta descomprimida: `sh deploy.sh` (la base de datos y las contraseñas se conservan).
 
-Si no se pueden subir archivos al contenedor: `sh tools/build-deploy.sh` genera `naplo-deploy.sh`, un único archivo con todo el programa (con copia de seguridad, suma de comprobación y vuelta atrás automática). Cópialo al contenedor y ejecuta `sh naplo-deploy.sh`. Ocupa unos 130 KB: transfiérelo como archivo, pegarlo en la terminal puede bloquear la consola. También va adjunto a cada versión en GitHub.
+Actualización con un solo archivo: `sh tools/build-deploy.sh` genera `naplo-deploy.sh`, un único archivo con todo el programa (con copia de seguridad, suma de comprobación y vuelta atrás automática). Cópialo al contenedor y ejecuta `sh naplo-deploy.sh`. Ocupa unos 170 KB: transfiérelo como archivo, pegarlo en la terminal puede bloquear la consola. También va adjunto a cada versión en GitHub.
 
 El servicio se ejecuta con el usuario `naplo` y los datos están en `/var/lib/naplo/naplo.db`. Apunta el proxy inverso al puerto 8080 del contenedor y limita ese puerto al proxy con el cortafuegos. Las copias de seguridad de contenedores de Proxmox (`vzdump`) incluyen la base de datos.
 
