@@ -39,7 +39,11 @@
     "and.errNoServer": "Nincs párosított szerver.",
     "and.errNetwork": "Nincs kapcsolat a szerverrel",
     "and.shareSend": "Küldés…",
-    "and.shareOffline": "A megosztáshoz kapcsolat kell a szerverrel."
+    "and.shareOffline": "A megosztáshoz kapcsolat kell a szerverrel.",
+    "and.ok": "OK",
+    "and.now": "Most",
+    "and.timeKeyboard": "Kézi bevitel",
+    "and.timeDial": "Óralap"
   },
   "en": {
     "and.pairSubtitle": "This app is an offline-capable client for your own diary server. Connect it to your server before use.",
@@ -86,7 +90,11 @@
     "and.errNoServer": "No server paired.",
     "and.errNetwork": "No connection to the server",
     "and.shareSend": "Send…",
-    "and.shareOffline": "Sharing needs a connection to the server."
+    "and.shareOffline": "Sharing needs a connection to the server.",
+    "and.ok": "OK",
+    "and.now": "Now",
+    "and.timeKeyboard": "Type the time",
+    "and.timeDial": "Clock face"
   },
   "de": {
     "and.pairSubtitle": "Diese App ist ein offlinefähiger Client für deinen eigenen Tagebuch-Server. Verbinde sie vor der Nutzung mit dem Server.",
@@ -133,7 +141,11 @@
     "and.errNoServer": "Kein Server verbunden.",
     "and.errNetwork": "Keine Verbindung zum Server",
     "and.shareSend": "Senden…",
-    "and.shareOffline": "Zum Teilen ist eine Verbindung zum Server nötig."
+    "and.shareOffline": "Zum Teilen ist eine Verbindung zum Server nötig.",
+    "and.ok": "OK",
+    "and.now": "Jetzt",
+    "and.timeKeyboard": "Uhrzeit eintippen",
+    "and.timeDial": "Zifferblatt"
   },
   "es": {
     "and.pairSubtitle": "Esta aplicación es un cliente con modo sin conexión para tu propio servidor del diario. Conéctala al servidor antes de usarla.",
@@ -180,7 +192,11 @@
     "and.errNoServer": "No hay ningún servidor vinculado.",
     "and.errNetwork": "Sin conexión con el servidor",
     "and.shareSend": "Enviar…",
-    "and.shareOffline": "Para compartir hace falta conexión con el servidor."
+    "and.shareOffline": "Para compartir hace falta conexión con el servidor.",
+    "and.ok": "Aceptar",
+    "and.now": "Ahora",
+    "and.timeKeyboard": "Escribir la hora",
+    "and.timeDial": "Esfera"
   },
   "fr": {
     "and.pairSubtitle": "Cette application est un client fonctionnant hors ligne pour votre propre serveur du journal. Connectez-la au serveur avant de l'utiliser.",
@@ -227,7 +243,11 @@
     "and.errNoServer": "Aucun serveur associé.",
     "and.errNetwork": "Pas de connexion au serveur",
     "and.shareSend": "Envoyer…",
-    "and.shareOffline": "Le partage nécessite une connexion au serveur."
+    "and.shareOffline": "Le partage nécessite une connexion au serveur.",
+    "and.ok": "OK",
+    "and.now": "Maintenant",
+    "and.timeKeyboard": "Saisir l'heure",
+    "and.timeDial": "Cadran"
   },
   "pl": {
     "and.pairSubtitle": "Ta aplikacja to działający także offline klient twojego własnego serwera dziennika. Przed użyciem połącz ją z serwerem.",
@@ -278,7 +298,11 @@
     "and.errNoServer": "Brak połączonego serwera.",
     "and.errNetwork": "Brak połączenia z serwerem",
     "and.shareSend": "Wyślij…",
-    "and.shareOffline": "Udostępnianie wymaga połączenia z serwerem."
+    "and.shareOffline": "Udostępnianie wymaga połączenia z serwerem.",
+    "and.ok": "OK",
+    "and.now": "Teraz",
+    "and.timeKeyboard": "Wpisz godzinę",
+    "and.timeDial": "Tarcza zegara"
   },
   "pt": {
     "and.pairSubtitle": "Este aplicativo é um cliente que funciona offline para o seu próprio servidor do diário. Conecte-o ao servidor antes de usar.",
@@ -325,7 +349,11 @@
     "and.errNoServer": "Nenhum servidor conectado.",
     "and.errNetwork": "Sem conexão com o servidor",
     "and.shareSend": "Enviar…",
-    "and.shareOffline": "Para compartilhar é preciso conexão com o servidor."
+    "and.shareOffline": "Para compartilhar é preciso conexão com o servidor.",
+    "and.ok": "OK",
+    "and.now": "Agora",
+    "and.timeKeyboard": "Digitar o horário",
+    "and.timeDial": "Mostrador"
   },
   "zh": {
     "and.pairSubtitle": "本应用是您自建日记服务器的离线可用客户端。使用前请先连接服务器。",
@@ -366,6 +394,10 @@
     "and.errNoServer": "尚未连接服务器。",
     "and.errNetwork": "无法连接到服务器",
     "and.shareSend": "发送…",
-    "and.shareOffline": "分享需要连接到服务器。"
+    "and.shareOffline": "分享需要连接到服务器。",
+    "and.ok": "确定",
+    "and.now": "现在",
+    "and.timeKeyboard": "手动输入时间",
+    "and.timeDial": "表盘"
   }
 }

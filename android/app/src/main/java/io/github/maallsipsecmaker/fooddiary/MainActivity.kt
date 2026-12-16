@@ -891,13 +891,7 @@ fun EntryEditorDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OutlinedTextField(
-                    value = at,
-                    onValueChange = { at = it },
-                    label = { Text(s.timestampLabel) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                DateTimeField(at = at, onChange = { at = it })
 
                 when (kind) {
                     "meal" -> {
@@ -1175,20 +1169,8 @@ fun PhaseEditorDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
-                    value = start,
-                    onValueChange = { start = it },
-                    label = { Text(s.phaseStartLabel) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = end,
-                    onValueChange = { end = it },
-                    label = { Text(s.phaseEndLabel) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                DateField(label = s.phaseStartLabel, value = start, onChange = { start = it })
+                DateField(label = s.phaseEndLabel, value = end, emptyLabel = s.phaseOngoing, onChange = { end = it })
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
@@ -1206,6 +1188,10 @@ fun PhaseEditorDialog(
                 }
                 if (start.length != 10) {
                     err = s.errPhaseStart
+                    return@Button
+                }
+                if (end.isNotBlank() && end < start) {
+                    err = I18n.t(s.lang, "phase.err.end")
                     return@Button
                 }
                 onSave(kind, subject, start, end, notes)
