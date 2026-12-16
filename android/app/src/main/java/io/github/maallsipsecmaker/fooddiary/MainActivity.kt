@@ -280,6 +280,7 @@ fun MainDiaryScreen(vm: DiaryViewModel) {
     var editorTarget by remember { mutableStateOf<Pair<String, CachedEntry?>?>(null) }
     var showPhaseDialog by remember { mutableStateOf(false) }
     var showReauthDialog by remember { mutableStateOf(false) }
+    var showShareDialog by remember { mutableStateOf(false) }
     var profileMenuOpen by remember { mutableStateOf(false) }
 
     val activeProfile = profiles.firstOrNull { it.id == selectedPid } ?: profiles.firstOrNull()
@@ -347,6 +348,14 @@ fun MainDiaryScreen(vm: DiaryViewModel) {
                                 )
 
                                 HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = { Text(I18n.t(s.lang, "rep.share")) },
+                                    leadingIcon = { Icon(Icons.Default.QrCode2, null) },
+                                    onClick = {
+                                        profileMenuOpen = false
+                                        showShareDialog = true
+                                    }
+                                )
                                 DropdownMenuItem(
                                     text = { Text(s.webReportMenu) },
                                     leadingIcon = { Icon(Icons.Default.OpenInBrowser, null) },
@@ -508,6 +517,14 @@ fun MainDiaryScreen(vm: DiaryViewModel) {
                 vm.savePhase(k, subj, start, end, notes)
                 showPhaseDialog = false
             }
+        )
+    }
+
+    if (showShareDialog && activeProfile != null) {
+        ShareDialog(
+            profileId = activeProfile.id,
+            childName = activeProfile.name,
+            onDismiss = { showShareDialog = false }
         )
     }
 

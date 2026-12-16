@@ -27,6 +27,8 @@
 "and.rejected": "Vom Server abgelehnt: {e}",
 "and.serverUrl": "Serveradresse",
 "and.serverUrlPh": "https://tagebuch.example.de",
+"and.shareOffline": "Zum Teilen ist eine Verbindung zum Server nötig.",
+"and.shareSend": "Senden…",
 "and.switchProfile": "Profil wechseln",
 "and.syncExpired": "Sitzung abgelaufen – tippen, um dich erneut anzumelden",
 "and.syncFailed": {

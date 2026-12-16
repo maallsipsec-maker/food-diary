@@ -85,6 +85,22 @@ object ApiClient {
         }
     }
 
+    /** Csak olvasható megosztó link az orvosnak (POST /api/shares): a teljes URL és a lejárat (ms). */
+    fun createShare(days: Int, profileId: String): Pair<String, Long> {
+        val baseUrl = Prefs.serverUrl()
+        val cookie = Prefs.sessionCookie()
+        if (baseUrl.isBlank() || cookie.isBlank()) throw AuthExpiredException(msg("and.errNoServer"))
+        val body = JSONObject().put("days", days).put("profile", profileId).toString().toRequestBody(JSON_MEDIA)
+        val req = Request.Builder().url("$baseUrl/api/shares").post(body)
+        if (cookie.startsWith("naplo_sid=")) req.header("Cookie", cookie)
+        client.newCall(req.build()).execute().use { resp ->
+            if (resp.code == 401) throw AuthExpiredException(msg("and.errSession"))
+            if (!resp.isSuccessful) throw ServerException(msg("share.createFailed") + " (HTTP ${resp.code})")
+            val o = JSONObject(resp.body?.string().orEmpty())
+            return "$baseUrl/r/" + o.getString("token") to o.getLong("exp")
+        }
+    }
+
     /** Kötegelt Outbox feltöltés + teljes állapot letöltése (/api/sync). */
     fun sync(ops: List<OutboxOp>): SyncResult {
         val baseUrl = Prefs.serverUrl()

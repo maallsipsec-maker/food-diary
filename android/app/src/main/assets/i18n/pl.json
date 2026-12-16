@@ -27,6 +27,8 @@
 "and.rejected": "Odrzucone przez serwer: {e}",
 "and.serverUrl": "Adres serwera",
 "and.serverUrlPh": "https://dziennik.example.pl",
+"and.shareOffline": "Udostępnianie wymaga połączenia z serwerem.",
+"and.shareSend": "Wyślij…",
 "and.switchProfile": "Zmień profil",
 "and.syncExpired": "Sesja wygasła – dotknij, aby zalogować się ponownie",
 "and.syncFailed": {

@@ -27,6 +27,8 @@
 "and.rejected": "A szerver elutasította: {e}",
 "and.serverUrl": "Szerver címe",
 "and.serverUrlPh": "https://naplo.sajatdomain.hu",
+"and.shareOffline": "A megosztáshoz kapcsolat kell a szerverrel.",
+"and.shareSend": "Küldés…",
 "and.switchProfile": "Profil váltása",
 "and.syncExpired": "Lejárt a munkamenet – koppints az újrabelépéshez",
 "and.syncFailed": "{n} tételt a szerver nem fogadott el – szerkeszd vagy töröld",

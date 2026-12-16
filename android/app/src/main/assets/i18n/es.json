@@ -27,6 +27,8 @@
 "and.rejected": "Rechazado por el servidor: {e}",
 "and.serverUrl": "Dirección del servidor",
 "and.serverUrlPh": "https://diario.example.es",
+"and.shareOffline": "Para compartir hace falta conexión con el servidor.",
+"and.shareSend": "Enviar…",
 "and.switchProfile": "Cambiar de perfil",
 "and.syncExpired": "La sesión ha caducado: toca para volver a entrar",
 "and.syncFailed": {

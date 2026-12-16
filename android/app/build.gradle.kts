@@ -68,4 +68,7 @@ dependencies {
 
     // Chrome Custom Tabs (open server web report/stats)
     implementation("androidx.browser:browser:1.8.0")
+
+    // QR-kód a megosztó linkhez (csak generálás, kamera nem kell)
+    implementation("com.google.zxing:core:3.5.3")
 }

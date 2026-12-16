@@ -37,7 +37,9 @@
     "and.errSync": "Szinkronizálási hiba (HTTP {code})",
     "and.errSession": "Lejárt a munkamenet, jelentkezz be újra.",
     "and.errNoServer": "Nincs párosított szerver.",
-    "and.errNetwork": "Nincs kapcsolat a szerverrel"
+    "and.errNetwork": "Nincs kapcsolat a szerverrel",
+    "and.shareSend": "Küldés…",
+    "and.shareOffline": "A megosztáshoz kapcsolat kell a szerverrel."
   },
   "en": {
     "and.pairSubtitle": "This app is an offline-capable client for your own diary server. Connect it to your server before use.",
@@ -52,11 +54,17 @@
     "and.syncNow": "Sync now",
     "and.tabPhases": "Phases ({n})",
     "and.syncExpired": "Session expired – tap to sign in again",
-    "and.syncQueue": {"one": "Offline queue: {n} item waiting to upload", "other": "Offline queue: {n} items waiting to upload"},
+    "and.syncQueue": {
+      "one": "Offline queue: {n} item waiting to upload",
+      "other": "Offline queue: {n} items waiting to upload"
+    },
     "and.syncOffline": "Offline · {e}",
     "and.syncReady": "ready",
     "and.syncOk": "Synced ({t}) · {h}",
-    "and.syncFailed": {"one": "{n} item was rejected by the server – edit or delete it", "other": "{n} items were rejected by the server – edit or delete them"},
+    "and.syncFailed": {
+      "one": "{n} item was rejected by the server – edit or delete it",
+      "other": "{n} items were rejected by the server – edit or delete them"
+    },
     "and.rejected": "Rejected by the server: {e}",
     "and.badge.meal": "Meal",
     "and.badge.symptom": "Symptom",
@@ -76,7 +84,9 @@
     "and.errSync": "Sync error (HTTP {code})",
     "and.errSession": "Session expired, please sign in again.",
     "and.errNoServer": "No server paired.",
-    "and.errNetwork": "No connection to the server"
+    "and.errNetwork": "No connection to the server",
+    "and.shareSend": "Send…",
+    "and.shareOffline": "Sharing needs a connection to the server."
   },
   "de": {
     "and.pairSubtitle": "Diese App ist ein offlinefähiger Client für deinen eigenen Tagebuch-Server. Verbinde sie vor der Nutzung mit dem Server.",
@@ -91,11 +101,17 @@
     "and.syncNow": "Jetzt synchronisieren",
     "and.tabPhases": "Phasen ({n})",
     "and.syncExpired": "Sitzung abgelaufen – tippen, um dich erneut anzumelden",
-    "and.syncQueue": {"one": "Offline-Warteschlange: {n} Eintrag wartet auf Upload", "other": "Offline-Warteschlange: {n} Einträge warten auf Upload"},
+    "and.syncQueue": {
+      "one": "Offline-Warteschlange: {n} Eintrag wartet auf Upload",
+      "other": "Offline-Warteschlange: {n} Einträge warten auf Upload"
+    },
     "and.syncOffline": "Offline · {e}",
     "and.syncReady": "bereit",
     "and.syncOk": "Synchronisiert ({t}) · {h}",
-    "and.syncFailed": {"one": "{n} Eintrag wurde vom Server abgelehnt – bearbeiten oder löschen", "other": "{n} Einträge wurden vom Server abgelehnt – bearbeiten oder löschen"},
+    "and.syncFailed": {
+      "one": "{n} Eintrag wurde vom Server abgelehnt – bearbeiten oder löschen",
+      "other": "{n} Einträge wurden vom Server abgelehnt – bearbeiten oder löschen"
+    },
     "and.rejected": "Vom Server abgelehnt: {e}",
     "and.badge.meal": "Mahlzeit",
     "and.badge.symptom": "Symptom",
@@ -115,7 +131,9 @@
     "and.errSync": "Synchronisierungsfehler (HTTP {code})",
     "and.errSession": "Sitzung abgelaufen, bitte erneut anmelden.",
     "and.errNoServer": "Kein Server verbunden.",
-    "and.errNetwork": "Keine Verbindung zum Server"
+    "and.errNetwork": "Keine Verbindung zum Server",
+    "and.shareSend": "Senden…",
+    "and.shareOffline": "Zum Teilen ist eine Verbindung zum Server nötig."
   },
   "es": {
     "and.pairSubtitle": "Esta aplicación es un cliente con modo sin conexión para tu propio servidor del diario. Conéctala al servidor antes de usarla.",
@@ -130,11 +148,17 @@
     "and.syncNow": "Sincronizar",
     "and.tabPhases": "Fases ({n})",
     "and.syncExpired": "La sesión ha caducado: toca para volver a entrar",
-    "and.syncQueue": {"one": "Cola sin conexión: {n} registro pendiente de subir", "other": "Cola sin conexión: {n} registros pendientes de subir"},
+    "and.syncQueue": {
+      "one": "Cola sin conexión: {n} registro pendiente de subir",
+      "other": "Cola sin conexión: {n} registros pendientes de subir"
+    },
     "and.syncOffline": "Sin conexión · {e}",
     "and.syncReady": "listo",
     "and.syncOk": "Sincronizado ({t}) · {h}",
-    "and.syncFailed": {"one": "El servidor rechazó {n} registro: edítalo o elimínalo", "other": "El servidor rechazó {n} registros: edítalos o elimínalos"},
+    "and.syncFailed": {
+      "one": "El servidor rechazó {n} registro: edítalo o elimínalo",
+      "other": "El servidor rechazó {n} registros: edítalos o elimínalos"
+    },
     "and.rejected": "Rechazado por el servidor: {e}",
     "and.badge.meal": "Comida",
     "and.badge.symptom": "Síntoma",
@@ -154,7 +178,9 @@
     "and.errSync": "Error de sincronización (HTTP {code})",
     "and.errSession": "La sesión ha caducado, vuelve a iniciar sesión.",
     "and.errNoServer": "No hay ningún servidor vinculado.",
-    "and.errNetwork": "Sin conexión con el servidor"
+    "and.errNetwork": "Sin conexión con el servidor",
+    "and.shareSend": "Enviar…",
+    "and.shareOffline": "Para compartir hace falta conexión con el servidor."
   },
   "fr": {
     "and.pairSubtitle": "Cette application est un client fonctionnant hors ligne pour votre propre serveur du journal. Connectez-la au serveur avant de l'utiliser.",
@@ -169,11 +195,17 @@
     "and.syncNow": "Synchroniser",
     "and.tabPhases": "Phases ({n})",
     "and.syncExpired": "Session expirée – touchez pour vous reconnecter",
-    "and.syncQueue": {"one": "File hors ligne : {n} entrée en attente d'envoi", "other": "File hors ligne : {n} entrées en attente d'envoi"},
+    "and.syncQueue": {
+      "one": "File hors ligne : {n} entrée en attente d'envoi",
+      "other": "File hors ligne : {n} entrées en attente d'envoi"
+    },
     "and.syncOffline": "Hors ligne · {e}",
     "and.syncReady": "prêt",
     "and.syncOk": "Synchronisé ({t}) · {h}",
-    "and.syncFailed": {"one": "{n} entrée refusée par le serveur – modifiez-la ou supprimez-la", "other": "{n} entrées refusées par le serveur – modifiez-les ou supprimez-les"},
+    "and.syncFailed": {
+      "one": "{n} entrée refusée par le serveur – modifiez-la ou supprimez-la",
+      "other": "{n} entrées refusées par le serveur – modifiez-les ou supprimez-les"
+    },
     "and.rejected": "Refusé par le serveur : {e}",
     "and.badge.meal": "Repas",
     "and.badge.symptom": "Symptôme",
@@ -193,7 +225,9 @@
     "and.errSync": "Erreur de synchronisation (HTTP {code})",
     "and.errSession": "Session expirée, veuillez vous reconnecter.",
     "and.errNoServer": "Aucun serveur associé.",
-    "and.errNetwork": "Pas de connexion au serveur"
+    "and.errNetwork": "Pas de connexion au serveur",
+    "and.shareSend": "Envoyer…",
+    "and.shareOffline": "Le partage nécessite une connexion au serveur."
   },
   "pl": {
     "and.pairSubtitle": "Ta aplikacja to działający także offline klient twojego własnego serwera dziennika. Przed użyciem połącz ją z serwerem.",
@@ -208,11 +242,21 @@
     "and.syncNow": "Synchronizuj",
     "and.tabPhases": "Etapy ({n})",
     "and.syncExpired": "Sesja wygasła – dotknij, aby zalogować się ponownie",
-    "and.syncQueue": {"one": "Kolejka offline: {n} wpis czeka na wysłanie", "few": "Kolejka offline: {n} wpisy czekają na wysłanie", "many": "Kolejka offline: {n} wpisów czeka na wysłanie", "other": "Kolejka offline: {n} wpisów czeka na wysłanie"},
+    "and.syncQueue": {
+      "one": "Kolejka offline: {n} wpis czeka na wysłanie",
+      "few": "Kolejka offline: {n} wpisy czekają na wysłanie",
+      "many": "Kolejka offline: {n} wpisów czeka na wysłanie",
+      "other": "Kolejka offline: {n} wpisów czeka na wysłanie"
+    },
     "and.syncOffline": "Offline · {e}",
     "and.syncReady": "gotowe",
     "and.syncOk": "Zsynchronizowano ({t}) · {h}",
-    "and.syncFailed": {"one": "Serwer odrzucił {n} wpis – edytuj go lub usuń", "few": "Serwer odrzucił {n} wpisy – edytuj je lub usuń", "many": "Serwer odrzucił {n} wpisów – edytuj je lub usuń", "other": "Serwer odrzucił {n} wpisów – edytuj je lub usuń"},
+    "and.syncFailed": {
+      "one": "Serwer odrzucił {n} wpis – edytuj go lub usuń",
+      "few": "Serwer odrzucił {n} wpisy – edytuj je lub usuń",
+      "many": "Serwer odrzucił {n} wpisów – edytuj je lub usuń",
+      "other": "Serwer odrzucił {n} wpisów – edytuj je lub usuń"
+    },
     "and.rejected": "Odrzucone przez serwer: {e}",
     "and.badge.meal": "Posiłek",
     "and.badge.symptom": "Objaw",
@@ -232,7 +276,9 @@
     "and.errSync": "Błąd synchronizacji (HTTP {code})",
     "and.errSession": "Sesja wygasła, zaloguj się ponownie.",
     "and.errNoServer": "Brak połączonego serwera.",
-    "and.errNetwork": "Brak połączenia z serwerem"
+    "and.errNetwork": "Brak połączenia z serwerem",
+    "and.shareSend": "Wyślij…",
+    "and.shareOffline": "Udostępnianie wymaga połączenia z serwerem."
   },
   "pt": {
     "and.pairSubtitle": "Este aplicativo é um cliente que funciona offline para o seu próprio servidor do diário. Conecte-o ao servidor antes de usar.",
@@ -247,11 +293,17 @@
     "and.syncNow": "Sincronizar",
     "and.tabPhases": "Fases ({n})",
     "and.syncExpired": "Sessão expirada – toque para entrar novamente",
-    "and.syncQueue": {"one": "Fila offline: {n} registro aguardando envio", "other": "Fila offline: {n} registros aguardando envio"},
+    "and.syncQueue": {
+      "one": "Fila offline: {n} registro aguardando envio",
+      "other": "Fila offline: {n} registros aguardando envio"
+    },
     "and.syncOffline": "Offline · {e}",
     "and.syncReady": "pronto",
     "and.syncOk": "Sincronizado ({t}) · {h}",
-    "and.syncFailed": {"one": "O servidor recusou {n} registro – edite-o ou exclua-o", "other": "O servidor recusou {n} registros – edite-os ou exclua-os"},
+    "and.syncFailed": {
+      "one": "O servidor recusou {n} registro – edite-o ou exclua-o",
+      "other": "O servidor recusou {n} registros – edite-os ou exclua-os"
+    },
     "and.rejected": "Recusado pelo servidor: {e}",
     "and.badge.meal": "Refeição",
     "and.badge.symptom": "Sintoma",
@@ -271,7 +323,9 @@
     "and.errSync": "Erro de sincronização (HTTP {code})",
     "and.errSession": "Sessão expirada, entre novamente.",
     "and.errNoServer": "Nenhum servidor conectado.",
-    "and.errNetwork": "Sem conexão com o servidor"
+    "and.errNetwork": "Sem conexão com o servidor",
+    "and.shareSend": "Enviar…",
+    "and.shareOffline": "Para compartilhar é preciso conexão com o servidor."
   },
   "zh": {
     "and.pairSubtitle": "本应用是您自建日记服务器的离线可用客户端。使用前请先连接服务器。",
@@ -310,6 +364,8 @@
     "and.errSync": "同步错误（HTTP {code}）",
     "and.errSession": "会话已过期，请重新登录。",
     "and.errNoServer": "尚未连接服务器。",
-    "and.errNetwork": "无法连接到服务器"
+    "and.errNetwork": "无法连接到服务器",
+    "and.shareSend": "发送…",
+    "and.shareOffline": "分享需要连接到服务器。"
   }
 }

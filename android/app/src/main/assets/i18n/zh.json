@@ -27,6 +27,8 @@
 "and.rejected": "服务器已拒绝：{e}",
 "and.serverUrl": "服务器地址",
 "and.serverUrlPh": "https://diary.example.com",
+"and.shareOffline": "分享需要连接到服务器。",
+"and.shareSend": "发送…",
 "and.switchProfile": "切换档案",
 "and.syncExpired": "会话已过期 – 点击重新登录",
 "and.syncFailed": "服务器拒绝了 {n} 条记录 – 请编辑或删除",

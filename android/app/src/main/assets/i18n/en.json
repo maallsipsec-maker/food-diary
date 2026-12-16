@@ -27,6 +27,8 @@
 "and.rejected": "Rejected by the server: {e}",
 "and.serverUrl": "Server address",
 "and.serverUrlPh": "https://diary.example.com",
+"and.shareOffline": "Sharing needs a connection to the server.",
+"and.shareSend": "Send…",
 "and.switchProfile": "Switch profile",
 "and.syncExpired": "Session expired – tap to sign in again",
 "and.syncFailed": {
