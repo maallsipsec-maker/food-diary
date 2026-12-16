@@ -25,7 +25,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.maallsipsecmaker.fooddiary.data.*
@@ -72,6 +76,7 @@ fun PairingScreen(vm: DiaryViewModel) {
     var url by remember { mutableStateOf(Prefs.serverUrl().ifBlank { "https://" }) }
     var user by remember { mutableStateOf(Prefs.username()) }
     var pass by remember { mutableStateOf("") }
+    var showPass by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -104,6 +109,8 @@ fun PairingScreen(vm: DiaryViewModel) {
             label = { Text("Szerver címe") },
             placeholder = { Text("https://naplo.sajatdomain.hu") },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrect = false,
+                capitalization = KeyboardCapitalization.None),
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(12.dp))
@@ -112,6 +119,9 @@ fun PairingScreen(vm: DiaryViewModel) {
             onValueChange = { user = it },
             label = { Text("Felhasználónév") },
             singleLine = true,
+            // a billentyűzet ne javítsa / ne írja nagybetűvel: a szerver betűre pontos egyezést vár
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrect = false,
+                capitalization = KeyboardCapitalization.None),
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(12.dp))
@@ -119,8 +129,16 @@ fun PairingScreen(vm: DiaryViewModel) {
             value = pass,
             onValueChange = { pass = it },
             label = { Text("Jelszó") },
-            visualTransformation = PasswordVisualTransformation(),
+            visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
             singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrect = false,
+                capitalization = KeyboardCapitalization.None),
+            trailingIcon = {
+                IconButton(onClick = { showPass = !showPass }) {
+                    Icon(if (showPass) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        contentDescription = if (showPass) "Jelszó elrejtése" else "Jelszó megjelenítése")
+                }
+            },
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -997,6 +1015,7 @@ fun PhaseEditorDialog(
 @Composable
 fun ReauthDialog(vm: DiaryViewModel, onDismiss: () -> Unit) {
     var pass by remember { mutableStateOf("") }
+    var showPass by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
 
@@ -1010,8 +1029,16 @@ fun ReauthDialog(vm: DiaryViewModel, onDismiss: () -> Unit) {
                     value = pass,
                     onValueChange = { pass = it },
                     label = { Text("Jelszó (${Prefs.username()})") },
-                    visualTransformation = PasswordVisualTransformation(),
+                    visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrect = false,
+                        capitalization = KeyboardCapitalization.None),
+                    trailingIcon = {
+                        IconButton(onClick = { showPass = !showPass }) {
+                            Icon(if (showPass) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = if (showPass) "Jelszó elrejtése" else "Jelszó megjelenítése")
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (err != null) Text(err!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
