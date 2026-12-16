@@ -3,7 +3,9 @@ package io.github.maallsipsecmaker.fooddiary
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,7 +35,10 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.maallsipsecmaker.fooddiary.data.*
-import io.github.maallsipsecmaker.fooddiary.ui.DiaryViewModel
+import io.github.maallsipsecmaker.fooddiary.ui.*
+import io.github.maallsipsecmaker.fooddiary.i18n.I18n
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.text.SimpleDateFormat
 import java.time.Duration
 import java.time.LocalDate
@@ -45,16 +50,34 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(
-                colorScheme = lightColorScheme(
-                    primary = Color(0xFF1E6B52),
-                    secondary = Color(0xFF3A6B5C),
-                    background = Color(0xFFF7F8F7),
-                    surface = Color.White
+            val vm: DiaryViewModel = viewModel()
+            val language by vm.language.collectAsState()
+            val themeMode by vm.themeMode.collectAsState()
+            val darkTheme = isAppInDarkTheme(themeMode)
+
+            SideEffect {
+                enableEdgeToEdge(
+                    statusBarStyle = if (darkTheme) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (darkTheme) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                    }
                 )
-            ) {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    AppRoot()
+            }
+
+            CompositionLocalProvider(LocalStrings provides stringsFor(language)) {
+                FoodDiaryTheme(themeMode = themeMode) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        AppRoot(vm)
+                    }
                 }
             }
         }
@@ -62,7 +85,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun AppRoot(vm: DiaryViewModel = viewModel()) {
+fun AppRoot(vm: DiaryViewModel) {
     val paired by vm.isPaired.collectAsState()
     if (!paired) {
         PairingScreen(vm)
@@ -71,8 +94,65 @@ fun AppRoot(vm: DiaryViewModel = viewModel()) {
     }
 }
 
+/** Nyelvválasztó gomb: a nyelv kódja (HU, EN…), koppintásra lista a nyelvek nevével. */
+@Composable
+fun LanguagePicker(current: String, onSelect: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val s = LocalStrings.current
+    Box {
+        TextButton(onClick = { open = true }, contentPadding = PaddingValues(horizontal = 6.dp)) {
+            Icon(Icons.Default.Language, contentDescription = s.languageLabel, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(current.uppercase(), fontWeight = FontWeight.Bold)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            I18n.langs.forEach { l ->
+                DropdownMenuItem(
+                    text = { Text(l.name) },
+                    leadingIcon = if (l.code == current) { { Icon(Icons.Default.Check, null) } } else null,
+                    onClick = { open = false; onSelect(l.code) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ThemeAndLanguageControls(
+    currentLang: String,
+    currentTheme: ThemeMode,
+    onSelectLang: (String) -> Unit,
+    onSelectTheme: (ThemeMode) -> Unit
+) {
+    val s = LocalStrings.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        LanguagePicker(currentLang, onSelectLang)
+        Spacer(Modifier.weight(1f))
+        val modes = listOf(
+            Triple(ThemeMode.SYSTEM, Icons.Default.BrightnessAuto, s.themeSystem),
+            Triple(ThemeMode.LIGHT, Icons.Default.LightMode, s.themeLight),
+            Triple(ThemeMode.DARK, Icons.Default.DarkMode, s.themeDark)
+        )
+        modes.forEach { (mode, icon, label) ->
+            FilterChip(
+                selected = currentTheme == mode,
+                onClick = { onSelectTheme(mode) },
+                label = { Icon(icon, contentDescription = label, modifier = Modifier.size(18.dp)) }
+            )
+        }
+    }
+}
+
 @Composable
 fun PairingScreen(vm: DiaryViewModel) {
+    val s = LocalStrings.current
+    val currentLang by vm.language.collectAsState()
+    val currentTheme by vm.themeMode.collectAsState()
+
     var url by remember { mutableStateOf(Prefs.serverUrl().ifBlank { "https://" }) }
     var user by remember { mutableStateOf(Prefs.username()) }
     var pass by remember { mutableStateOf("") }
@@ -83,93 +163,107 @@ fun PairingScreen(vm: DiaryViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(24.dp)
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Icon(
-            Icons.Default.CloudSync,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(48.dp)
-        )
-        Spacer(Modifier.height(12.dp))
-        Text("Étkezés- és tünetnapló", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "Ez az alkalmazás a saját otthoni szervered offline-képes kliense. Használat előtt csatlakoztasd a szerverhez.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.DarkGray
-        )
-        Spacer(Modifier.height(20.dp))
-
-        OutlinedTextField(
-            value = url,
-            onValueChange = { url = it },
-            label = { Text("Szerver címe") },
-            placeholder = { Text("https://naplo.sajatdomain.hu") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrect = false,
-                capitalization = KeyboardCapitalization.None),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-            value = user,
-            onValueChange = { user = it },
-            label = { Text("Felhasználónév") },
-            singleLine = true,
-            // a billentyűzet ne javítsa / ne írja nagybetűvel: a szerver betűre pontos egyezést vár
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrect = false,
-                capitalization = KeyboardCapitalization.None),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-            value = pass,
-            onValueChange = { pass = it },
-            label = { Text("Jelszó") },
-            visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrect = false,
-                capitalization = KeyboardCapitalization.None),
-            trailingIcon = {
-                IconButton(onClick = { showPass = !showPass }) {
-                    Icon(if (showPass) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                        contentDescription = if (showPass) "Jelszó elrejtése" else "Jelszó megjelenítése")
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
+        ThemeAndLanguageControls(
+            currentLang = currentLang,
+            currentTheme = currentTheme,
+            onSelectLang = { vm.setLanguage(it) },
+            onSelectTheme = { vm.setThemeMode(it) }
         )
 
-        if (error != null) {
+        Column(modifier = Modifier.padding(vertical = 24.dp)) {
+            Icon(
+                Icons.Default.CloudSync,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(48.dp)
+            )
             Spacer(Modifier.height(12.dp))
-            Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            Text(s.appTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                s.pairingSubtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(20.dp))
+
+            OutlinedTextField(
+                value = url,
+                onValueChange = { url = it },
+                label = { Text(s.serverUrlLabel) },
+                placeholder = { Text(s.serverUrlPlaceholder) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrect = false,
+                    capitalization = KeyboardCapitalization.None),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = user,
+                onValueChange = { user = it },
+                label = { Text(s.usernameLabel) },
+                singleLine = true,
+                // a billentyűzet ne javítsa / ne írja nagybetűvel: a szerver betűre pontos egyezést vár
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrect = false,
+                    capitalization = KeyboardCapitalization.None),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = pass,
+                onValueChange = { pass = it },
+                label = { Text(s.passwordLabel) },
+                visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrect = false,
+                    capitalization = KeyboardCapitalization.None),
+                trailingIcon = {
+                    IconButton(onClick = { showPass = !showPass }) {
+                        Icon(if (showPass) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = if (showPass) s.hidePassword else s.showPassword)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (error != null) {
+                Spacer(Modifier.height(12.dp))
+                Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+
+            Spacer(Modifier.height(20.dp))
+            Button(
+                onClick = {
+                    busy = true
+                    error = null
+                    vm.pairServer(url, user, pass) { res ->
+                        busy = false
+                        if (res.isFailure) {
+                            error = res.exceptionOrNull()?.message ?: s.connectionFailedDefault
+                        }
+                    }
+                },
+                enabled = !busy && url.isNotBlank(),
+                modifier = Modifier.fillMaxWidth().height(48.dp)
+            ) {
+                Text(if (busy) s.connectingButton else s.connectButton)
+            }
         }
 
-        Spacer(Modifier.height(20.dp))
-        Button(
-            onClick = {
-                busy = true
-                error = null
-                vm.pairServer(url, user, pass) { res ->
-                    busy = false
-                    if (res.isFailure) {
-                        error = res.exceptionOrNull()?.message ?: "Sikertelen csatlakozás."
-                    }
-                }
-            },
-            enabled = !busy && url.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().height(48.dp)
-        ) {
-            Text(if (busy) "Csatlakozás és szinkronizálás…" else "Csatlakozás a szerverhez")
-        }
+        Spacer(Modifier.height(8.dp))
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainDiaryScreen(vm: DiaryViewModel) {
+    val s = LocalStrings.current
     val context = LocalContext.current
     val profiles by vm.profiles.collectAsState()
     val selectedPid by vm.selectedProfileId.collectAsState()
@@ -178,9 +272,11 @@ fun MainDiaryScreen(vm: DiaryViewModel) {
     val outboxCount by vm.outboxCount.collectAsState()
     val failedCount by vm.failedCount.collectAsState()
     val tick by vm.syncStatusTick.collectAsState()
+    val currentLang by vm.language.collectAsState()
+    val currentTheme by vm.themeMode.collectAsState()
 
-    var activeTab by remember { mutableIntStateOf(0) } // 0 = Napló, 1 = Szakaszok
-    var typeFilter by remember { mutableStateOf("all") } // all | meal | symptom | stool
+    var activeTab by remember { mutableIntStateOf(0) }
+    var typeFilter by remember { mutableStateOf("all") }
     var editorTarget by remember { mutableStateOf<Pair<String, CachedEntry?>?>(null) }
     var showPhaseDialog by remember { mutableStateOf(false) }
     var showReauthDialog by remember { mutableStateOf(false) }
@@ -201,13 +297,16 @@ fun MainDiaryScreen(vm: DiaryViewModel) {
                                     .clickable { profileMenuOpen = true }
                                     .padding(horizontal = 8.dp, vertical = 4.dp)
                             ) {
-                                Text(activeProfile?.name ?: "Napló", fontWeight = FontWeight.Bold)
-                                Icon(Icons.Default.ArrowDropDown, contentDescription = "Profil váltás")
+                                Text(activeProfile?.name ?: s.defaultDiaryTitle, fontWeight = FontWeight.Bold)
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = s.switchProfileDesc)
                             }
                             DropdownMenu(expanded = profileMenuOpen, onDismissRequest = { profileMenuOpen = false }) {
                                 profiles.forEach { p ->
                                     DropdownMenuItem(
                                         text = { Text(p.name) },
+                                        leadingIcon = if (p.id == activeProfile?.id) {
+                                            { Icon(Icons.Default.Check, null) }
+                                        } else null,
                                         onClick = {
                                             vm.selectProfile(p.id)
                                             profileMenuOpen = false
@@ -215,8 +314,41 @@ fun MainDiaryScreen(vm: DiaryViewModel) {
                                     )
                                 }
                                 HorizontalDivider()
+
+                                // Theme mode selection in menu
                                 DropdownMenuItem(
-                                    text = { Text("Orvosi riport / statisztika (Web)") },
+                                    text = {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            listOf(
+                                                ThemeMode.SYSTEM to s.themeSystem,
+                                                ThemeMode.LIGHT to s.themeLight,
+                                                ThemeMode.DARK to s.themeDark
+                                            ).forEach { (mode, lbl) ->
+                                                FilterChip(
+                                                    selected = currentTheme == mode,
+                                                    onClick = { vm.setThemeMode(mode) },
+                                                    label = { Text(lbl, maxLines = 1) }
+                                                )
+                                            }
+                                        }
+                                    },
+                                    leadingIcon = {
+                                        val icon = when (currentTheme) {
+                                            ThemeMode.SYSTEM -> Icons.Default.BrightnessAuto
+                                            ThemeMode.LIGHT -> Icons.Default.LightMode
+                                            ThemeMode.DARK -> Icons.Default.DarkMode
+                                        }
+                                        Icon(icon, null)
+                                    },
+                                    onClick = {}
+                                )
+
+                                HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = { Text(s.webReportMenu) },
                                     leadingIcon = { Icon(Icons.Default.OpenInBrowser, null) },
                                     onClick = {
                                         profileMenuOpen = false
@@ -229,7 +361,7 @@ fun MainDiaryScreen(vm: DiaryViewModel) {
                                     }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Szerver leválasztása") },
+                                    text = { Text(s.disconnectMenu) },
                                     leadingIcon = { Icon(Icons.Default.Logout, null) },
                                     onClick = {
                                         profileMenuOpen = false
@@ -240,6 +372,23 @@ fun MainDiaryScreen(vm: DiaryViewModel) {
                         }
                     },
                     actions = {
+                        // Quick theme cycle button (System -> Light -> Dark)
+                        IconButton(onClick = {
+                            val next = when (currentTheme) {
+                                ThemeMode.SYSTEM -> ThemeMode.LIGHT
+                                ThemeMode.LIGHT -> ThemeMode.DARK
+                                ThemeMode.DARK -> ThemeMode.SYSTEM
+                            }
+                            vm.setThemeMode(next)
+                        }) {
+                            val themeIcon = when (currentTheme) {
+                                ThemeMode.SYSTEM -> Icons.Default.BrightnessAuto
+                                ThemeMode.LIGHT -> Icons.Default.LightMode
+                                ThemeMode.DARK -> Icons.Default.DarkMode
+                            }
+                            Icon(themeIcon, contentDescription = s.themeLabel)
+                        }
+                        LanguagePicker(currentLang) { vm.setLanguage(it) }
                         IconButton(onClick = {
                             val url = Prefs.serverUrl()
                             if (url.isNotBlank()) {
@@ -248,10 +397,10 @@ fun MainDiaryScreen(vm: DiaryViewModel) {
                                 }
                             }
                         }) {
-                            Icon(Icons.Default.Assessment, contentDescription = "Webes orvosi riport")
+                            Icon(Icons.Default.Assessment, contentDescription = s.webReportIconDesc)
                         }
                         IconButton(onClick = { vm.triggerManualSync() }) {
-                            Icon(Icons.Default.Sync, contentDescription = "Szinkronizálás")
+                            Icon(Icons.Default.Sync, contentDescription = s.syncIconDesc)
                         }
                     }
                 )
@@ -264,8 +413,8 @@ fun MainDiaryScreen(vm: DiaryViewModel) {
                     }
                 )
                 TabRow(selectedTabIndex = activeTab) {
-                    Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("Napló") })
-                    Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text("Szakaszok (${phases.size})") })
+                    Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text(s.tabLog) })
+                    Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text(s.tabPhases(phases.size)) })
                 }
             }
         },
@@ -284,21 +433,21 @@ fun MainDiaryScreen(vm: DiaryViewModel) {
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp)
                         ) {
-                            Text("+ Étkezés", maxLines = 1)
+                            Text(s.addMealBtn, maxLines = 1)
                         }
                         FilledTonalButton(
                             onClick = { editorTarget = "symptom" to null },
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp)
                         ) {
-                            Text("+ Tünet", maxLines = 1)
+                            Text(s.addSymptomBtn, maxLines = 1)
                         }
                         OutlinedButton(
                             onClick = { editorTarget = "stool" to null },
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp)
                         ) {
-                            Text("+ Széklet", maxLines = 1)
+                            Text(s.addStoolBtn, maxLines = 1)
                         }
                     }
                 }
@@ -311,7 +460,7 @@ fun MainDiaryScreen(vm: DiaryViewModel) {
                             .padding(12.dp)
                     ) {
                         Button(onClick = { showPhaseDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text("+ Új szakasz (elimináció / visszavezetés / kezelés)")
+                            Text(s.addPhaseBtn)
                         }
                     }
                 }
@@ -372,27 +521,22 @@ fun MainDiaryScreen(vm: DiaryViewModel) {
 
 @Composable
 fun SyncBanner(outboxCount: Int, failedCount: Int, tick: Int, onSyncClick: () -> Unit) {
-    // tick forces recomposition when Prefs update
+    val s = LocalStrings.current
+    val sem = LocalSemanticColors.current
     val expired = remember(tick, outboxCount, failedCount) { Prefs.authExpired() }
     val lastSync = remember(tick, outboxCount, failedCount) { Prefs.lastSyncAt() }
     val lastErr = remember(tick, outboxCount, failedCount) { Prefs.lastSyncError() }
 
     val (bg, dotColor, label) = when {
-        expired -> Triple(Color(0xFFFDECEA), Color(0xFFC62828), "Munkamenet lejárt – koppints az újrabelépéshez")
-        failedCount > 0 -> Triple(
-            Color(0xFFFDECEA),
-            Color(0xFFC62828),
-            "$failedCount tételt a szerver nem fogadott el – szerkeszd vagy töröld" + (if (lastErr.isNotBlank()) " ($lastErr)" else "")
-        )
-        outboxCount > 0 -> Triple(
-            Color(0xFFFFF8E1),
-            Color(0xFFEF6C00),
-            "Offline várólista: $outboxCount tétel feltöltésre vár"
-        )
-        lastErr.isNotBlank() -> Triple(Color(0xFFFFF8E1), Color(0xFFEF6C00), "Offline mód · $lastErr")
+        expired -> Triple(sem.syncErrBg, sem.syncErrDot, s.syncExpired)
+        failedCount > 0 -> Triple(sem.syncErrBg, sem.syncErrDot,
+            s.syncFailed(failedCount) + if (lastErr.isNotBlank()) " ($lastErr)" else "")
+        outboxCount > 0 -> Triple(sem.syncWarnBg, sem.syncWarnDot, s.syncOfflineQueue(outboxCount))
+        lastErr.isNotBlank() -> Triple(sem.syncWarnBg, sem.syncWarnDot, s.syncOfflineError(lastErr))
         else -> {
-            val timeStr = if (lastSync > 0L) SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(lastSync)) else "kész"
-            Triple(Color(0xFFE8F5E9), Color(0xFF2E7D32), "Szinkronizálva ($timeStr) · ${Prefs.serverUrl().removePrefix("https://").removePrefix("http://")}")
+            val timeStr = if (lastSync > 0L) SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(lastSync)) else s.syncReadyWord
+            val host = Prefs.serverUrl().removePrefix("https://").removePrefix("http://")
+            Triple(sem.syncOkBg, sem.syncOkDot, s.syncOk(timeStr, host))
         }
     }
 
@@ -406,7 +550,7 @@ fun SyncBanner(outboxCount: Int, failedCount: Int, tick: Int, onSyncClick: () ->
     ) {
         Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(dotColor))
         Spacer(Modifier.width(8.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = Color.Black, modifier = Modifier.weight(1f))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = sem.syncText, modifier = Modifier.weight(1f))
     }
 }
 
@@ -418,6 +562,7 @@ fun LogTab(
     onEdit: (CachedEntry) -> Unit,
     onDelete: (String) -> Unit
 ) {
+    val s = LocalStrings.current
     val mealLookup = remember(entries) {
         entries.filter { it.type == "meal" }.associate { it.id to runCatching { EntryData.fromJsonString(it.dataJson).food }.getOrDefault("") }
     }
@@ -436,7 +581,12 @@ fun LogTab(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            listOf("all" to "Mind", "meal" to "Étkezések", "symptom" to "Tünetek", "stool" to "Széklet").forEach { (key, title) ->
+            listOf(
+                "all" to s.filterAll,
+                "meal" to s.filterMeals,
+                "symptom" to s.filterSymptoms,
+                "stool" to s.filterStool
+            ).forEach { (key, title) ->
                 FilterChip(
                     selected = typeFilter == key,
                     onClick = { onFilterChange(key) },
@@ -447,7 +597,7 @@ fun LogTab(
 
         if (filtered.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                Text("Nincs rögzített bejegyzés. Használd az alsó sáv gombjait.", color = Color.Gray)
+                Text(s.emptyEntries, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             val today = LocalDate.now().toString()
@@ -459,10 +609,13 @@ fun LogTab(
             ) {
                 grouped.forEach { (day, dayItems) ->
                     item(key = "hdr_$day") {
+                        val pretty = runCatching {
+                            LocalDate.parse(day).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(I18n.locale(s.lang)))
+                        }.getOrDefault(day)
                         val dayTitle = when (day) {
-                            today -> "Ma · $day"
-                            yesterday -> "Tegnap · $day"
-                            else -> day
+                            today -> s.todayLabel(pretty)
+                            yesterday -> s.yesterdayLabel(pretty)
+                            else -> pretty
                         }
                         Text(
                             dayTitle,
@@ -493,29 +646,37 @@ fun EntryCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val s = LocalStrings.current
+    val sem = LocalSemanticColors.current
+    val lang = s.lang
     val parsed = remember(entry.dataJson) { runCatching { EntryData.fromJsonString(entry.dataJson) }.getOrNull() }
     val timePart = entry.at.substringAfter("T", entry.at)
     var confirmDelete by remember { mutableStateOf(false) }
 
     val badgeColor = when (entry.type) {
-        "meal" -> Color(0xFF1E6B52)
-        "symptom" -> Color(0xFFC62828)
-        else -> Color(0xFF6D4C41)
+        "meal" -> sem.badgeMeal
+        "symptom" -> sem.badgeSymptom
+        else -> sem.badgeStool
     }
     val typeLabel = when (entry.type) {
-        "meal" -> "Étkezés"
-        "symptom" -> "Tünet"
-        else -> "Széklet"
+        "meal" -> s.badgeMeal
+        "symptom" -> s.badgeSymptom
+        else -> s.badgeStool
     }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(timePart, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    timePart,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     typeLabel,
@@ -529,17 +690,17 @@ fun EntryCard(
                 if (entry.pendingSync) {
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        "feltöltésre vár",
-                        color = Color(0xFFE65100),
+                        s.pendingUpload,
+                        color = sem.pendingText,
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.Edit, contentDescription = "Szerkesztés", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Edit, contentDescription = s.editDesc, modifier = Modifier.size(18.dp))
                 }
                 IconButton(onClick = { confirmDelete = true }, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.Delete, contentDescription = "Törlés", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Delete, contentDescription = s.deleteDesc, modifier = Modifier.size(18.dp))
                 }
             }
 
@@ -548,43 +709,66 @@ fun EntryCard(
                 when (parsed.type) {
                     "meal" -> {
                         Text(
-                            parsed.food + if (parsed.firstTime) " (először)" else "",
-                            fontWeight = FontWeight.SemiBold
+                            parsed.food + if (parsed.firstTime) s.firstTimeSuffix else "",
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         val meta = listOfNotNull(
                             parsed.amount.ifBlank { null },
-                            parsed.prep.ifBlank { null },
-                            parsed.source.ifBlank { null }
+                            parsed.prep.ifBlank { null }?.let { DomainConstants.prepLabel(it, lang) },
+                            parsed.source.ifBlank { null }?.let { DomainConstants.sourceLabel(it, lang) }
                         ).joinToString(" · ")
-                        if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.bodySmall, color = Color.DarkGray)
-                        if (parsed.brand.isNotBlank()) Text(parsed.brand, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                        if (meta.isNotBlank()) {
+                            Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (parsed.brand.isNotBlank()) {
+                            Text(parsed.brand, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         if (parsed.allergens.isNotEmpty()) {
-                            Text("Allergén: ${parsed.allergens.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = Color(0xFFB71C1C))
+                            val txt = parsed.allergens.joinToString(", ") { DomainConstants.allergenLabel(it, lang) }
+                            Text(s.allergensPrefix(txt), style = MaterialTheme.typography.bodySmall, color = sem.allergenText)
                         }
                         if (parsed.traces.isNotEmpty()) {
-                            Text("Nyomokban: ${parsed.traces.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = Color(0xFFE65100))
+                            val txt = parsed.traces.joinToString(", ") { DomainConstants.allergenLabel(it, lang) }
+                            Text(s.tracesPrefix(txt), style = MaterialTheme.typography.bodySmall, color = sem.traceText)
                         }
                         if (parsed.triggers.isNotEmpty()) {
-                            Text("Tényező: ${parsed.triggers.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = Color(0xFF4E342E))
+                            val txt = parsed.triggers.joinToString(", ") { DomainConstants.triggerLabel(it, lang) }
+                            Text(s.triggersPrefix(txt), style = MaterialTheme.typography.bodySmall, color = sem.triggerText)
                         }
                     }
                     "symptom" -> {
-                        val sevText = when (parsed.severity) { 1 -> "Enyhe"; 2 -> "Közepes"; else -> "Erős" }
-                        val allSyms = (parsed.tags + listOfNotNull(parsed.other.ifBlank { null })).joinToString(", ")
-                        Text("[$sevText] $allSyms", fontWeight = FontWeight.SemiBold, color = Color(0xFFB71C1C))
+                        val sevText = when (parsed.severity) { 1 -> s.sevMild; 2 -> s.sevModerate; else -> s.sevSevere }
+                        val localizedTags = parsed.tags.map { DomainConstants.symptomTagLabel(it, lang) }
+                        val allSyms = (localizedTags + listOfNotNull(parsed.other.ifBlank { null })).joinToString(", ")
+                        Text("[$sevText] $allSyms", fontWeight = FontWeight.SemiBold, color = sem.allergenText)
                         if (!linkedFoodName.isNullOrBlank()) {
-                            val dStr = parsed.delayMin?.let { " (~${it} perc után)" } ?: ""
-                            Text("Étel után: $linkedFoodName$dStr", style = MaterialTheme.typography.bodySmall)
+                            Text(s.afterMealPrefix(linkedFoodName, parsed.delayMin), style = MaterialTheme.typography.bodySmall)
                         }
-                        if (parsed.duration.isNotBlank()) Text("Időtartam: ${parsed.duration}", style = MaterialTheme.typography.bodySmall)
-                        if (parsed.action.isNotBlank()) Text("Teendő: ${parsed.action}", style = MaterialTheme.typography.bodySmall)
+                        if (parsed.duration.isNotBlank()) {
+                            Text(
+                                s.durationPrefix(DomainConstants.durationLabel(parsed.duration, lang)),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        if (parsed.action.isNotBlank()) {
+                            Text(s.actionPrefix(parsed.action), style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                     "stool" -> {
-                        Text(DomainConstants.BRISTOL_LABELS[parsed.bristol] ?: "Bristol ${parsed.bristol}", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            DomainConstants.bristolShort(parsed.bristol, lang),
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
                 }
                 if (parsed.notes.isNotBlank()) {
-                    Text("Megjegyzés: ${parsed.notes}", style = MaterialTheme.typography.bodySmall, color = Color.DarkGray)
+                    Text(
+                        s.notesPrefix(parsed.notes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -593,13 +777,13 @@ fun EntryCard(
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Bejegyzés törlése") },
-            text = { Text("Biztosan törlöd ezt a bejegyzést?") },
+            title = { Text(s.deleteDialogTitle) },
+            text = { Text(s.deleteDialogBody) },
             confirmButton = {
-                TextButton(onClick = { confirmDelete = false; onDelete() }) { Text("Igen, törlés") }
+                TextButton(onClick = { confirmDelete = false; onDelete() }) { Text(s.deleteConfirmBtn) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text("Mégse") }
+                TextButton(onClick = { confirmDelete = false }) { Text(s.cancelBtn) }
             }
         )
     }
@@ -607,9 +791,10 @@ fun EntryCard(
 
 @Composable
 fun PhasesTab(phases: List<CachedPhase>, onDelete: (String) -> Unit) {
+    val s = LocalStrings.current
     if (phases.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-            Text("Nincs rögzített eliminációs, visszavezetési vagy kezelési szakasz.", color = Color.Gray)
+            Text(s.emptyPhases, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         return
     }
@@ -620,19 +805,24 @@ fun PhasesTab(phases: List<CachedPhase>, onDelete: (String) -> Unit) {
     ) {
         items(phases, key = { it.id }) { ph ->
             val kindLabel = when (ph.kind) {
-                "elim" -> "Elimináció (megvonás)"
-                "reintro" -> "Visszavezetés"
-                else -> "Kezelés"
+                "elim" -> s.phaseElimLong
+                "reintro" -> s.phaseReintroLong
+                else -> s.phaseTreatLong
             }
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
                 Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("$kindLabel: ${ph.subject}", fontWeight = FontWeight.Bold)
-                        Text("${ph.start} – ${ph.end.ifBlank { "folyamatban" }}", style = MaterialTheme.typography.bodySmall)
-                        if (ph.notes.isNotBlank()) Text(ph.notes, style = MaterialTheme.typography.bodySmall, color = Color.DarkGray)
+                        Text("${ph.start} – ${ph.end.ifBlank { s.phaseOngoing }}", style = MaterialTheme.typography.bodySmall)
+                        if (ph.notes.isNotBlank()) {
+                            Text(ph.notes, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                     IconButton(onClick = { onDelete(ph.id) }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Szakasz törlése")
+                        Icon(Icons.Default.Delete, contentDescription = s.deletePhaseDesc)
                     }
                 }
             }
@@ -649,6 +839,8 @@ fun EntryEditorDialog(
     onDismiss: () -> Unit,
     onSave: (EntryData) -> Unit
 ) {
+    val s = LocalStrings.current
+    val lang = s.lang
     val initData = remember(existing) {
         existing?.let { runCatching { EntryData.fromJsonString(it.dataJson) }.getOrNull() }
     }
@@ -656,7 +848,6 @@ fun EntryEditorDialog(
     var at by remember { mutableStateOf(initData?.at ?: DomainConstants.nowAtString()) }
     var notes by remember { mutableStateOf(initData?.notes ?: "") }
 
-    // Meal fields
     var food by remember { mutableStateOf(initData?.food ?: "") }
     var brand by remember { mutableStateOf(initData?.brand ?: "") }
     var amount by remember { mutableStateOf(initData?.amount ?: "") }
@@ -667,7 +858,6 @@ fun EntryEditorDialog(
     var traces by remember { mutableStateOf(initData?.traces?.toSet() ?: emptySet()) }
     var triggers by remember { mutableStateOf(initData?.triggers?.toSet() ?: emptySet()) }
 
-    // Symptom fields
     var selectedTags by remember { mutableStateOf(initData?.tags?.toSet() ?: emptySet()) }
     var otherSym by remember { mutableStateOf(initData?.other ?: "") }
     var severity by remember { mutableIntStateOf(initData?.severity ?: 1) }
@@ -675,15 +865,10 @@ fun EntryEditorDialog(
     var duration by remember { mutableStateOf(initData?.duration ?: "") }
     var action by remember { mutableStateOf(initData?.action ?: "") }
 
-    // Stool fields
     var bristol by remember { mutableIntStateOf(initData?.bristol ?: 4) }
     var validationError by remember { mutableStateOf<String?>(null) }
 
-    val title = when (kind) {
-        "meal" -> if (existing == null) "Új étkezés" else "Étkezés szerkesztése"
-        "symptom" -> if (existing == null) "Új tünet" else "Tünet szerkesztése"
-        else -> if (existing == null) "Új széklet" else "Széklet szerkesztése"
-    }
+    val title = s.editorTitle(kind, existing != null)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -699,7 +884,7 @@ fun EntryEditorDialog(
                 OutlinedTextField(
                     value = at,
                     onValueChange = { at = it },
-                    label = { Text("Időpont (ÉÉÉÉ-HH-NN ÓÓ:PP)") },
+                    label = { Text(s.timestampLabel) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -709,81 +894,81 @@ fun EntryEditorDialog(
                         OutlinedTextField(
                             value = food,
                             onValueChange = { food = it },
-                            label = { Text("Mit evett? *") },
-                            placeholder = { Text("pl. rántotta, párolt répa") },
+                            label = { Text(s.foodLabel) },
+                            placeholder = { Text(s.foodPlaceholder) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedTextField(
                             value = brand,
                             onValueChange = { brand = it },
-                            label = { Text("Márka, termék, összetevők") },
+                            label = { Text(s.brandLabel) },
                             modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedTextField(
                             value = amount,
                             onValueChange = { amount = it },
-                            label = { Text("Mennyiség") },
+                            label = { Text(s.amountLabel) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        Text("Elkészítés", style = MaterialTheme.typography.labelLarge)
+                        Text(s.prepSection, style = MaterialTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             DomainConstants.PREPS.forEach { p ->
                                 FilterChip(
                                     selected = prep == p,
                                     onClick = { prep = if (prep == p) "" else p },
-                                    label = { Text(p) }
+                                    label = { Text(DomainConstants.prepLabel(p, lang)) }
                                 )
                             }
                         }
 
-                        Text("Honnan származik?", style = MaterialTheme.typography.labelLarge)
+                        Text(s.sourceSection, style = MaterialTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             DomainConstants.SOURCES.forEach { src ->
                                 FilterChip(
                                     selected = source == src,
                                     onClick = { source = if (source == src) "" else src },
-                                    label = { Text(src) }
+                                    label = { Text(DomainConstants.sourceLabel(src, lang)) }
                                 )
                             }
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = firstTime, onCheckedChange = { firstTime = it })
-                            Text("Először kapta ezt az ételt")
+                            Text(s.firstTimeCheckbox)
                         }
 
-                        Text("Allergének (csomagolás szerint)", style = MaterialTheme.typography.labelLarge)
+                        Text(s.allergensSection, style = MaterialTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             DomainConstants.ALLERGENS.forEach { alg ->
                                 FilterChip(
                                     selected = alg in allergens,
                                     onClick = { allergens = if (alg in allergens) allergens - alg else allergens + alg },
-                                    label = { Text(alg) }
+                                    label = { Text(DomainConstants.allergenLabel(alg, lang)) }
                                 )
                             }
                         }
 
-                        Text("Nyomokban tartalmazhat", style = MaterialTheme.typography.labelLarge)
+                        Text(s.tracesSection, style = MaterialTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             DomainConstants.ALLERGENS.forEach { alg ->
                                 FilterChip(
                                     selected = alg in traces,
                                     onClick = { traces = if (alg in traces) traces - alg else traces + alg },
-                                    label = { Text(alg) }
+                                    label = { Text(DomainConstants.allergenLabel(alg, lang)) }
                                 )
                             }
                         }
 
-                        Text("Egyéb jellemzők (triggerek)", style = MaterialTheme.typography.labelLarge)
+                        Text(s.triggersSection, style = MaterialTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             DomainConstants.TRIGGERS.forEach { trg ->
                                 FilterChip(
                                     selected = trg in triggers,
                                     onClick = { triggers = if (trg in triggers) triggers - trg else triggers + trg },
-                                    label = { Text(trg) }
+                                    label = { Text(DomainConstants.triggerLabel(trg, lang)) }
                                 )
                             }
                         }
@@ -791,13 +976,17 @@ fun EntryEditorDialog(
 
                     "symptom" -> {
                         DomainConstants.SYMPTOM_GROUPS.forEach { (group, tags) ->
-                            Text(group, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                DomainConstants.symptomGroupLabel(group, lang),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 tags.forEach { tag ->
                                     FilterChip(
                                         selected = tag in selectedTags,
                                         onClick = { selectedTags = if (tag in selectedTags) selectedTags - tag else selectedTags + tag },
-                                        label = { Text(tag) }
+                                        label = { Text(DomainConstants.symptomTagLabel(tag, lang)) }
                                     )
                                 }
                             }
@@ -805,27 +994,27 @@ fun EntryEditorDialog(
                         OutlinedTextField(
                             value = otherSym,
                             onValueChange = { otherSym = it },
-                            label = { Text("Más tünet") },
+                            label = { Text(s.otherSymptomLabel) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        Text("Erősség *", style = MaterialTheme.typography.labelLarge)
+                        Text(s.severitySection, style = MaterialTheme.typography.labelLarge)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(1 to "Enyhe", 2 to "Közepes", 3 to "Erős").forEach { (v, lbl) ->
+                            listOf(1 to s.sevMild, 2 to s.sevModerate, 3 to s.sevSevere).forEach { (v, lbl) ->
                                 FilterChip(selected = severity == v, onClick = { severity = v }, label = { Text(lbl) })
                             }
                         }
 
-                        Text("Melyik étkezés után?", style = MaterialTheme.typography.labelLarge)
+                        Text(s.afterWhichMealSection, style = MaterialTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             FilterChip(
                                 selected = selectedMealId == null,
                                 onClick = { selectedMealId = null },
-                                label = { Text("Nem köthető étkezéshez") }
+                                label = { Text(s.notLinkedToMeal) }
                             )
                             recentMeals.take(10).forEach { m ->
-                                val mFood = runCatching { EntryData.fromJsonString(m.dataJson).food }.getOrDefault("Étkezés")
+                                val mFood = runCatching { EntryData.fromJsonString(m.dataJson).food }.getOrDefault(s.badgeMeal)
                                 val mTime = m.at.substringAfter("T")
                                 FilterChip(
                                     selected = selectedMealId == m.id,
@@ -835,13 +1024,13 @@ fun EntryEditorDialog(
                             }
                         }
 
-                        Text("Mennyi ideig tartott?", style = MaterialTheme.typography.labelLarge)
+                        Text(s.durationSection, style = MaterialTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             DomainConstants.DURATIONS.forEach { d ->
                                 FilterChip(
                                     selected = duration == d,
                                     onClick = { duration = if (duration == d) "" else d },
-                                    label = { Text(d) }
+                                    label = { Text(DomainConstants.durationLabel(d, lang)) }
                                 )
                             }
                         }
@@ -849,15 +1038,15 @@ fun EntryEditorDialog(
                         OutlinedTextField(
                             value = action,
                             onValueChange = { action = it },
-                            label = { Text("Mit tettetek?") },
-                            placeholder = { Text("pl. antihisztamin, orvos hívása") },
+                            label = { Text(s.actionLabel) },
+                            placeholder = { Text(s.actionPlaceholder) },
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
 
                     "stool" -> {
-                        Text("Állag (Bristol-skála) *", style = MaterialTheme.typography.labelLarge)
-                        DomainConstants.BRISTOL_LABELS.forEach { (num, lbl) ->
+                        Text(s.bristolSection, style = MaterialTheme.typography.labelLarge)
+                        (1..7).forEach { num ->
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
@@ -866,7 +1055,7 @@ fun EntryEditorDialog(
                                     .padding(vertical = 2.dp)
                             ) {
                                 RadioButton(selected = bristol == num, onClick = { bristol = num })
-                                Text(lbl, style = MaterialTheme.typography.bodySmall)
+                                Text(DomainConstants.bristolLabel(num, lang), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -875,7 +1064,7 @@ fun EntryEditorDialog(
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
-                    label = { Text("Megjegyzés") },
+                    label = { Text(s.notesLabel) },
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -888,15 +1077,15 @@ fun EntryEditorDialog(
             Button(onClick = {
                 val parsedAt = runCatching { LocalDateTime.parse(at.trim(), DomainConstants.AT_FORMATTER) }.getOrNull()
                 if (parsedAt == null) {
-                    validationError = "Érvénytelen időpont formátum (pl. 2026-12-16T08:30)."
+                    validationError = s.errInvalidTimestamp
                     return@Button
                 }
                 if (kind == "meal" && food.isBlank()) {
-                    validationError = "Írd be, mit evett."
+                    validationError = s.errEmptyFood
                     return@Button
                 }
                 if (kind == "symptom" && selectedTags.isEmpty() && otherSym.isBlank()) {
-                    validationError = "Jelölj be legalább egy tünetet."
+                    validationError = s.errEmptySymptom
                     return@Button
                 }
 
@@ -931,20 +1120,22 @@ fun EntryEditorDialog(
                     )
                 )
             }) {
-                Text("Mentés")
+                Text(s.saveBtn)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Mégse") }
+            TextButton(onClick = onDismiss) { Text(s.cancelBtn) }
         }
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PhaseEditorDialog(
     onDismiss: () -> Unit,
     onSave: (String, String, String, String, String) -> Unit
 ) {
+    val s = LocalStrings.current
     var kind by remember { mutableStateOf("elim") }
     var subject by remember { mutableStateOf("") }
     var start by remember { mutableStateOf(LocalDate.now().format(DomainConstants.DATE_FORMATTER)) }
@@ -954,40 +1145,44 @@ fun PhaseEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Új szakasz") },
+        title = { Text(s.newPhaseTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("elim" to "Elimináció", "reintro" to "Visszavezetés", "treat" to "Kezelés").forEach { (k, lbl) ->
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(
+                        "elim" to s.phaseElimLong,
+                        "reintro" to s.phaseReintroLong,
+                        "treat" to s.phaseTreatLong
+                    ).forEach { (k, lbl) ->
                         FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(lbl) })
                     }
                 }
                 OutlinedTextField(
                     value = subject,
                     onValueChange = { subject = it },
-                    label = { Text("Mit / milyen kezelés *") },
-                    placeholder = { Text("pl. Tej vagy antibiotikum") },
+                    label = { Text(s.phaseSubjectLabel) },
+                    placeholder = { Text(s.phaseSubjectPlaceholder) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = start,
                     onValueChange = { start = it },
-                    label = { Text("Kezdete (ÉÉÉÉ-HH-NN) *") },
+                    label = { Text(s.phaseStartLabel) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = end,
                     onValueChange = { end = it },
-                    label = { Text("Vége (üresen hagyva: folyamatban)") },
+                    label = { Text(s.phaseEndLabel) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
-                    label = { Text("Megjegyzés") },
+                    label = { Text(s.notesLabel) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (err != null) Text(err!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -996,24 +1191,25 @@ fun PhaseEditorDialog(
         confirmButton = {
             Button(onClick = {
                 if (subject.isBlank()) {
-                    err = "Add meg a szakasz tárgyát."
+                    err = s.errPhaseSubject
                     return@Button
                 }
                 if (start.length != 10) {
-                    err = "Add meg a kezdődátumot (ÉÉÉÉ-HH-NN)."
+                    err = s.errPhaseStart
                     return@Button
                 }
                 onSave(kind, subject, start, end, notes)
-            }) { Text("Mentés") }
+            }) { Text(s.saveBtn) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Mégse") }
+            TextButton(onClick = onDismiss) { Text(s.cancelBtn) }
         }
     )
 }
 
 @Composable
 fun ReauthDialog(vm: DiaryViewModel, onDismiss: () -> Unit) {
+    val s = LocalStrings.current
     var pass by remember { mutableStateOf("") }
     var showPass by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -1021,14 +1217,14 @@ fun ReauthDialog(vm: DiaryViewModel, onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Újrabelépés szükséges") },
+        title = { Text(s.reauthTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("A munkamenet lejárt. Az offline várólistán lévő tételeid megmaradtak; a feltöltéshez add meg újra a jelszavad.")
+                Text(s.reauthBody)
                 OutlinedTextField(
                     value = pass,
                     onValueChange = { pass = it },
-                    label = { Text("Jelszó (${Prefs.username()})") },
+                    label = { Text(s.reauthPasswordLabel(Prefs.username())) },
                     visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrect = false,
@@ -1036,7 +1232,7 @@ fun ReauthDialog(vm: DiaryViewModel, onDismiss: () -> Unit) {
                     trailingIcon = {
                         IconButton(onClick = { showPass = !showPass }) {
                             Icon(if (showPass) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = if (showPass) "Jelszó elrejtése" else "Jelszó megjelenítése")
+                                contentDescription = if (showPass) s.hidePassword else s.showPassword)
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -1052,13 +1248,13 @@ fun ReauthDialog(vm: DiaryViewModel, onDismiss: () -> Unit) {
                     err = null
                     vm.pairServer(Prefs.serverUrl(), Prefs.username(), pass) { res ->
                         busy = false
-                        if (res.isSuccess) onDismiss() else err = res.exceptionOrNull()?.message ?: "Hibás jelszó"
+                        if (res.isSuccess) onDismiss() else err = res.exceptionOrNull()?.message ?: s.wrongPasswordDefault
                     }
                 }
-            ) { Text("Belépés és szinkron") }
+            ) { Text(s.reauthLoginBtn) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Később") }
+            TextButton(onClick = onDismiss) { Text(s.laterBtn) }
         }
     )
 }

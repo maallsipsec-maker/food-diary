@@ -11,6 +11,7 @@ import io.github.maallsipsecmaker.fooddiary.data.DomainConstants
 import io.github.maallsipsecmaker.fooddiary.data.EntryData
 import io.github.maallsipsecmaker.fooddiary.data.OutboxOp
 import io.github.maallsipsecmaker.fooddiary.data.Prefs
+import io.github.maallsipsecmaker.fooddiary.data.ThemeMode
 import io.github.maallsipsecmaker.fooddiary.sync.ApiClient
 import io.github.maallsipsecmaker.fooddiary.sync.SyncWorker
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +33,18 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     val isPaired = MutableStateFlow(Prefs.isPaired())
     val selectedProfileId = MutableStateFlow(Prefs.selectedProfileId())
     val syncStatusTick = MutableStateFlow(0)
+    val language = MutableStateFlow(Prefs.language())
+    val themeMode = MutableStateFlow(Prefs.themeMode())
+
+    fun setLanguage(code: String) {
+        Prefs.setLanguage(code)
+        language.value = code
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        Prefs.setThemeMode(mode)
+        themeMode.value = mode
+    }
 
     val profiles: StateFlow<List<CachedProfile>> = dao.observeProfiles()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())

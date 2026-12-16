@@ -11,6 +11,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import io.github.maallsipsecmaker.fooddiary.data.AppDatabase
 import io.github.maallsipsecmaker.fooddiary.data.Prefs
+import io.github.maallsipsecmaker.fooddiary.i18n.I18n
 import java.util.concurrent.TimeUnit
 
 class SyncWorker(
@@ -53,14 +54,14 @@ class SyncWorker(
 
             Prefs.setSyncSuccess(System.currentTimeMillis())
             if (res.rejected.isNotEmpty()) {
-                Prefs.setSyncError("A szerver elutasította: " + res.rejected.values.first())
+                Prefs.setSyncError(I18n.t(Prefs.language(), "and.rejected", "e" to res.rejected.values.first()))
             }
             Result.success()
         } catch (e: AuthExpiredException) {
-            Prefs.setSyncError(e.message ?: "Lejárt munkamenet", authFailed = true)
+            Prefs.setSyncError(e.message ?: I18n.t(Prefs.language(), "and.errSession"), authFailed = true)
             Result.failure()
         } catch (e: Exception) {
-            Prefs.setSyncError(e.message ?: "Nincs kapcsolat a szerverrel", authFailed = false)
+            Prefs.setSyncError(e.message ?: I18n.t(Prefs.language(), "and.errNetwork"), authFailed = false)
             Result.retry()
         }
     }

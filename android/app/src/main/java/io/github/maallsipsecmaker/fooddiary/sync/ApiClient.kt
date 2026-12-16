@@ -5,6 +5,7 @@ import io.github.maallsipsecmaker.fooddiary.data.CachedPhase
 import io.github.maallsipsecmaker.fooddiary.data.CachedProfile
 import io.github.maallsipsecmaker.fooddiary.data.OutboxOp
 import io.github.maallsipsecmaker.fooddiary.data.Prefs
+import io.github.maallsipsecmaker.fooddiary.i18n.I18n
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -27,6 +28,9 @@ data class SyncResult(
 )
 
 object ApiClient {
+    /** Hibaüzenet a felület nyelvén */
+    private fun msg(key: String, vararg p: Pair<String, Any?>) = I18n.t(Prefs.language(), key, *p)
+
     private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
 
     private val client = OkHttpClient.Builder()
@@ -39,14 +43,14 @@ object ApiClient {
     fun pairAndLogin(rawUrl: String, username: String, password: String): String {
         val baseUrl = rawUrl.trim().trimEnd('/')
         if (!baseUrl.startsWith("https://")) {
-            throw ServerException("A szerver címének https:// előtaggal kell kezdődnie (titkosítatlan kapcsolaton a jelszó olvasható lenne).")
+            throw ServerException(msg("and.errHttps"))
         }
 
         // 1. Healthcheck
         val healthReq = Request.Builder().url("$baseUrl/healthz").get().build()
         client.newCall(healthReq).execute().use { resp ->
             if (!resp.isSuccessful) {
-                throw ServerException("A szerver nem érhető el (/healthz HTTP ${resp.code}).")
+                throw ServerException(msg("and.errHealth", "code" to resp.code))
             }
         }
 
@@ -65,13 +69,10 @@ object ApiClient {
 
         client.newCall(loginReq).execute().use { resp ->
             val respText = resp.body?.string().orEmpty()
-            if (resp.code == 429) {
-                throw ServerException("Túl sok sikertelen próbálkozás. Próbáld újra 5 perc múlva.")
-            }
-            if (resp.code == 401 || !resp.isSuccessful) {
-                val err = runCatching { JSONObject(respText).optString("error") }.getOrNull()
-                throw ServerException(err?.ifBlank { null } ?: "Hibás felhasználónév vagy jelszó (HTTP ${resp.code}).")
-            }
+            // a szerver magyar hibaszövege helyett a státuszkód szerinti fordítás (mint a webes belépésnél)
+            if (resp.code == 429) throw ServerException(msg("login.err.tooMany"))
+            if (resp.code == 401) throw ServerException(msg("login.err.bad"))
+            if (!resp.isSuccessful) throw ServerException(msg("login.err.failed") + " (HTTP ${resp.code})")
 
             // Set-Cookie fejlécből a naplo_sid süti kinyerése (authMode=none esetén "none-session")
             val cookies = resp.headers("Set-Cookie")
@@ -89,7 +90,7 @@ object ApiClient {
         val baseUrl = Prefs.serverUrl()
         val cookie = Prefs.sessionCookie()
         if (baseUrl.isBlank() || cookie.isBlank()) {
-            throw AuthExpiredException("Nincs párosított szerver.")
+            throw AuthExpiredException(msg("and.errNoServer"))
         }
 
         val opsArr = JSONArray()
@@ -117,11 +118,11 @@ object ApiClient {
 
         client.newCall(reqBuilder.build()).execute().use { resp ->
             if (resp.code == 401) {
-                throw AuthExpiredException("A munkamenet lejárt, jelentkezz be újra.")
+                throw AuthExpiredException(msg("and.errSession"))
             }
             val text = resp.body?.string().orEmpty()
             if (!resp.isSuccessful) {
-                throw IOException("Szinkronizációs hiba (HTTP ${resp.code})")
+                throw IOException(msg("and.errSync", "code" to resp.code))
             }
 
             val root = JSONObject(text)

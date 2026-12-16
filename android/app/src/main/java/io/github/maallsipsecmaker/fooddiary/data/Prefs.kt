@@ -2,6 +2,7 @@ package io.github.maallsipsecmaker.fooddiary.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.github.maallsipsecmaker.fooddiary.i18n.I18n
 
 object Prefs {
     private lateinit var sp: SharedPreferences
@@ -17,6 +18,17 @@ object Prefs {
     fun lastSyncAt(): Long = sp.getLong("last_sync_at", 0L)
     fun lastSyncError(): String = sp.getString("last_sync_error", "") ?: ""
     fun authExpired(): Boolean = sp.getBoolean("auth_expired", false)
+
+    /** Felület nyelve (kód, pl. "hu"); ha nincs beállítva, a telefon nyelve, ha van hozzá szótár. */
+    fun language(): String = sp.getString("app_language", null)?.takeIf { I18n.supported(it) } ?: I18n.deviceDefault()
+    fun setLanguage(code: String) {
+        sp.edit().putString("app_language", code).apply()
+    }
+
+    fun themeMode(): ThemeMode = ThemeMode.fromCode(sp.getString("theme_mode", null))
+    fun setThemeMode(mode: ThemeMode) {
+        sp.edit().putString("theme_mode", mode.code).apply()
+    }
 
     fun isPaired(): Boolean = serverUrl().isNotBlank() && sessionCookie().isNotBlank()
 
@@ -53,7 +65,16 @@ object Prefs {
             .apply()
     }
 
+    /** Szétpárosítás: a szerver- és munkamenet-adatok törlődnek, a nyelv és a téma marad. */
     fun clearPairing() {
-        sp.edit().clear().apply()
+        sp.edit()
+            .remove("server_url")
+            .remove("username")
+            .remove("session_cookie")
+            .remove("selected_profile")
+            .remove("last_sync_at")
+            .remove("last_sync_error")
+            .remove("auth_expired")
+            .apply()
     }
 }

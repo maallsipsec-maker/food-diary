@@ -1,8 +1,19 @@
 package io.github.maallsipsecmaker.fooddiary.data
 
+import io.github.maallsipsecmaker.fooddiary.i18n.I18n
 import java.security.SecureRandom
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+
+enum class ThemeMode(val code: String) {
+    SYSTEM("system"),
+    LIGHT("light"),
+    DARK("dark");
+
+    companion object {
+        fun fromCode(code: String?): ThemeMode = entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: SYSTEM
+    }
+}
 
 object DomainConstants {
     val ALLERGENS = listOf(
@@ -53,15 +64,17 @@ object DomainConstants {
         )
     )
 
-    val BRISTOL_LABELS = mapOf(
-        1 to "1 – Különálló kemény bogyók (székrekedés)",
-        2 to "2 – Hurka alakú, de rögös",
-        3 to "3 – Hurka alakú, repedezett felszínű (normál)",
-        4 to "4 – Sima, puha hurka (ideális)",
-        5 to "5 – Puha darabok éles szélekkel (hasmenés felé)",
-        6 to "6 – Pépes darabok szaggatott szélekkel (hasmenés)",
-        7 to "7 – Teljesen folyékony (hasmenés)"
-    )
+    // Megjelenített nevek a szótárból (a tárolt érték magyar marad); lang = nyelvkód
+    fun allergenLabel(v: String, lang: String) = I18n.tv(lang, "alg", v)
+    fun triggerLabel(v: String, lang: String) = I18n.tv(lang, "trig", v)
+    fun sourceLabel(v: String, lang: String) = I18n.tv(lang, "source", v)
+    fun prepLabel(v: String, lang: String) = I18n.tv(lang, "prep", v)
+    fun durationLabel(v: String, lang: String) = I18n.tv(lang, "dur", v)
+    fun symptomGroupLabel(v: String, lang: String) = I18n.tv(lang, "tagGroup", v)
+    fun symptomTagLabel(v: String, lang: String) = I18n.tv(lang, "tag", v)
+    /** Hosszú leírás (űrlap) és rövid (napló) */
+    fun bristolLabel(num: Int, lang: String) = I18n.t(lang, "form.bristol.$num")
+    fun bristolShort(num: Int, lang: String) = I18n.t(lang, "bristol.$num")
 
     val AT_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
     val DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")

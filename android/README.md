@@ -11,7 +11,7 @@ A companion Android app for the Food & Symptom Diary server. It is not standalon
 - **Conflicts:** the last change received by the server wins.
 - **Rejected changes** (e.g. invalid data) are not discarded: the app shows them in red until you edit or delete the item.
 - No cloud backup of app data (health data and session cookie are excluded from Android backups).
-- UI in Hungarian only for now.
+- UI in the same eight languages as the web (HU, EN, DE, ES, FR, PL, PT, ZH) and light / dark / system theme. Texts come from the web dictionaries plus `android/i18n-android.json`; after changing either, run `python3 tools/android_i18n.py`.
 
 ---
 
@@ -24,4 +24,4 @@ Kísérő Android-alkalmazás a naplószerverhez. Önmagában nem működik: a s
 - **Ütközés:** a szerverre utoljára beérkezett változás marad meg.
 - **Elutasított változás** (pl. hibás adat) nem vész el: pirosan jelzi, amíg a tételt nem szerkeszted vagy törlöd.
 - Az app adatai nem kerülnek az Android felhőmentésébe (egészségügyi adat és munkamenet-süti).
-- A felület egyelőre csak magyar.
+- A felület ugyanazon a nyolc nyelven érhető el, mint a web, világos / sötét / rendszer témával. A szövegek a webes szótárakból és az `android/i18n-android.json`-ból jönnek; ha valamelyik változik: `python3 tools/android_i18n.py`.

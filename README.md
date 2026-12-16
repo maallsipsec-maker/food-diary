@@ -149,6 +149,7 @@ static/js/vendor/qrcode.js  QR code generator (Kazuhiko Arase, MIT)
 tests/                    end-to-end tests: sh tests/run.sh
 tools/build-deploy.sh     builds the single-file updater naplo-deploy.sh
 tools/i18n_check.py       translation check (missing keys)
+tools/android_i18n.py     Android app dictionaries from the web ones
 ```
 
 The allergen, trigger and origin lists exist in two places: `static/js/model.js` and `server.py`. Change both together.
