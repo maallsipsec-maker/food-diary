@@ -323,26 +323,19 @@ fun MainDiaryScreen(vm: DiaryViewModel) {
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
+                                            // csak ikonok: a feliratok (pl. „Rendszer”) nem férnek el a menüben
                                             listOf(
-                                                ThemeMode.SYSTEM to s.themeSystem,
-                                                ThemeMode.LIGHT to s.themeLight,
-                                                ThemeMode.DARK to s.themeDark
-                                            ).forEach { (mode, lbl) ->
+                                                Triple(ThemeMode.SYSTEM, Icons.Default.BrightnessAuto, s.themeSystem),
+                                                Triple(ThemeMode.LIGHT, Icons.Default.LightMode, s.themeLight),
+                                                Triple(ThemeMode.DARK, Icons.Default.DarkMode, s.themeDark)
+                                            ).forEach { (mode, icon, lbl) ->
                                                 FilterChip(
                                                     selected = currentTheme == mode,
                                                     onClick = { vm.setThemeMode(mode) },
-                                                    label = { Text(lbl, maxLines = 1) }
+                                                    label = { Icon(icon, contentDescription = lbl, modifier = Modifier.size(18.dp)) }
                                                 )
                                             }
                                         }
-                                    },
-                                    leadingIcon = {
-                                        val icon = when (currentTheme) {
-                                            ThemeMode.SYSTEM -> Icons.Default.BrightnessAuto
-                                            ThemeMode.LIGHT -> Icons.Default.LightMode
-                                            ThemeMode.DARK -> Icons.Default.DarkMode
-                                        }
-                                        Icon(icon, null)
                                     },
                                     onClick = {}
                                 )
